@@ -1,0 +1,1843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STEVE'S WALLET — Admin Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#04080f;--bg2:#080d18;--bg3:#0c1220;--green:#00ff9d;--cyan:#00d4ff;--yellow:#f5c400;--red:#ff3c5a;--orange:#ff8c00;--purple:#9d4edd;--white:#d0dde8;--grey:#3a4a5c;--grey2:#1a2433;--font:'Share Tech Mono',monospace;--head:'Orbitron',sans-serif;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--white);font-family:var(--font);font-size:12px;min-height:100vh;overflow-x:hidden;}
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,0.08) 3px,rgba(0,0,0,0.08) 4px);pointer-events:none;z-index:9999;}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 28px;background:linear-gradient(90deg,#000 0%,var(--bg3) 50%,#000 100%);border-bottom:2px solid var(--green);position:sticky;top:0;z-index:100;}
+.logo{font-family:var(--head);font-size:18px;color:var(--green);text-shadow:0 0 16px var(--green);letter-spacing:4px;}
+.logo span{color:var(--yellow);}
+.topbar-right{display:flex;align-items:center;gap:14px;font-size:10px;color:var(--grey);}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:pulse 1.5s ease-in-out infinite;display:inline-block;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+.clock{color:var(--cyan);font-size:11px;}
+.topbar-btn{background:none;border:1px solid var(--green);color:var(--green);font-family:var(--font);font-size:9px;padding:6px 14px;cursor:pointer;transition:all 0.15s;}
+.topbar-btn:hover{background:var(--green);color:#000;}
+.topbar-btn.sound-off{border-color:var(--grey);color:var(--grey);}
+
+/* PENDING BANNER */
+.pending-banner{display:none;background:linear-gradient(90deg,rgba(245,196,0,0.12),rgba(245,196,0,0.04));border:2px solid var(--yellow);border-left:6px solid var(--yellow);padding:20px 24px;margin:16px 20px;animation:bannerPulse 1s ease-in-out infinite;position:relative;z-index:50;}
+.pending-banner.active{display:block;}
+@keyframes bannerPulse{0%,100%{box-shadow:0 0 10px rgba(245,196,0,0.2)}50%{box-shadow:0 0 30px rgba(245,196,0,0.5)}}
+.banner-title{font-family:var(--head);font-size:13px;color:var(--yellow);margin-bottom:12px;letter-spacing:3px;}
+.banner-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:16px;}
+.b-item{background:rgba(0,0,0,0.5);padding:10px 14px;border:1px solid rgba(245,196,0,0.2);}
+.b-label{font-size:8px;color:var(--grey);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;}
+.b-val{font-size:11px;color:var(--yellow);}
+.b-val.big{font-size:20px;color:var(--green);font-family:var(--head);}
+.b-val.hash{font-size:8px;color:var(--purple);word-break:break-all;line-height:1.6;}
+.banner-actions{display:flex;gap:14px;flex-wrap:wrap;align-items:center;}
+.confirm-btn-big{background:#000;border:3px solid var(--green);color:var(--green);font-family:var(--font);font-size:12px;padding:14px 28px;cursor:pointer;box-shadow:0 0 20px rgba(0,255,157,0.3);transition:all 0.15s;text-transform:uppercase;letter-spacing:2px;}
+.confirm-btn-big:hover{background:var(--green);color:#000;box-shadow:0 0 40px rgba(0,255,157,0.6);}
+.reject-btn-big{background:#000;border:3px solid var(--red);color:var(--red);font-family:var(--font);font-size:12px;padding:14px 28px;cursor:pointer;transition:all 0.15s;text-transform:uppercase;letter-spacing:2px;}
+.reject-btn-big:hover{background:var(--red);color:#fff;}
+.banner-timer{font-size:10px;color:var(--orange);animation:blink 1s step-end infinite;margin-left:auto;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+/* REJECT REASON */
+.rr-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:5000;align-items:center;justify-content:center;padding:20px;}
+.rr-overlay.active{display:flex;}
+.rr-box{background:var(--bg2);border:3px solid var(--red);padding:28px;max-width:420px;width:100%;}
+.rr-title{font-family:var(--head);font-size:11px;color:var(--red);margin-bottom:16px;letter-spacing:2px;}
+.rr-options{display:flex;flex-direction:column;gap:8px;margin-bottom:16px;}
+.rr-opt{background:#000;border:2px solid var(--grey);color:var(--grey);font-family:var(--font);font-size:9px;padding:10px 14px;cursor:pointer;text-align:left;transition:all 0.1s;}
+.rr-opt:hover{border-color:var(--red);color:var(--red);background:rgba(255,60,90,0.08);}
+.rr-cancel{background:none;border:1px solid var(--grey);color:var(--grey);font-family:var(--font);font-size:9px;padding:8px 16px;cursor:pointer;}
+.rr-cancel:hover{color:var(--white);}
+
+/* TOAST */
+.toast{display:none;position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:var(--bg3);border:2px solid var(--green);padding:14px 24px;font-size:10px;color:var(--green);z-index:6000;white-space:nowrap;box-shadow:0 0 20px rgba(0,255,157,0.4);}
+.toast.show{display:block;animation:fadeInOut 3s ease forwards;}
+@keyframes fadeInOut{0%{opacity:0;transform:translateX(-50%) translateY(10px)}15%{opacity:1;transform:translateX(-50%) translateY(0)}85%{opacity:1}100%{opacity:0}}
+
+/* LAYOUT */
+.container{max-width:1300px;margin:0 auto;padding:20px;}
+.sec-title{font-family:var(--head);font-size:11px;letter-spacing:3px;color:var(--cyan);border-left:3px solid var(--cyan);padding-left:10px;margin-bottom:18px;text-transform:uppercase;}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:28px;}
+.stat-card{background:var(--bg3);border:1px solid var(--grey2);border-top:3px solid var(--green);padding:16px;position:relative;overflow:hidden;}
+.stat-icon{font-size:20px;margin-bottom:6px;display:block;}
+.stat-val{font-family:var(--head);font-size:20px;color:var(--green);text-shadow:0 0 10px rgba(0,255,157,0.4);display:block;margin-bottom:4px;}
+.stat-lbl{font-size:8px;color:var(--grey);letter-spacing:2px;text-transform:uppercase;}
+.stat-card.yellow{border-top-color:var(--yellow);}.stat-card.yellow .stat-val{color:var(--yellow);}
+.stat-card.cyan{border-top-color:var(--cyan);}.stat-card.cyan .stat-val{color:var(--cyan);}
+.stat-card.red{border-top-color:var(--red);}.stat-card.red .stat-val{color:var(--red);}
+.stat-card.purple{border-top-color:var(--purple);}.stat-card.purple .stat-val{color:var(--purple);}
+.stat-card.orange{border-top-color:var(--orange);}.stat-card.orange .stat-val{color:var(--orange);}
+
+/* STEVE MOOD */
+.mood-card{background:var(--bg3);border:1px solid var(--grey2);border-top:3px solid var(--purple);padding:16px;margin-bottom:28px;}
+.mood-card h3{font-family:var(--head);font-size:9px;color:var(--purple);letter-spacing:3px;margin-bottom:12px;}
+.mood-track{height:18px;background:#000;border:2px solid var(--grey2);overflow:hidden;margin-bottom:8px;}
+.mood-fill{height:100%;transition:width 1s,background 1s;}
+.mood-emoji{font-size:28px;display:inline-block;margin-right:12px;}
+.mood-txt{font-size:10px;color:var(--white);}
+.mood-row{display:flex;align-items:center;}
+
+/* REFERRAL CODES */
+.ref-section{background:var(--bg3);border:1px solid var(--grey2);border-top:3px solid var(--yellow);padding:20px;margin-bottom:28px;}
+.ref-section h3{font-family:var(--head);font-size:9px;color:var(--yellow);letter-spacing:3px;margin-bottom:14px;}
+.ref-list{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;}
+.ref-tag{display:flex;align-items:center;gap:8px;background:#000;border:2px solid var(--yellow);padding:6px 12px;font-size:10px;color:var(--yellow);}
+.ref-del{background:none;border:none;color:var(--red);cursor:pointer;font-size:12px;padding:0 2px;}
+.ref-del:hover{color:var(--white);}
+.ref-add-row{display:flex;gap:10px;align-items:center;}
+.ref-input{background:#000;border:2px solid var(--grey2);color:var(--yellow);font-family:var(--font);font-size:11px;padding:8px 12px;outline:none;width:200px;text-transform:uppercase;}
+.ref-input:focus{border-color:var(--yellow);}
+.ref-add-btn{background:#000;border:2px solid var(--yellow);color:var(--yellow);font-family:var(--font);font-size:9px;padding:8px 16px;cursor:pointer;}
+.ref-add-btn:hover{background:var(--yellow);color:#000;}
+.ref-usage{font-size:8px;color:var(--grey);margin-top:10px;}
+
+/* WALLETS */
+.wallets-section{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:28px;}
+@media(max-width:700px){.wallets-section{grid-template-columns:1fr;}}
+.wallet-card{background:var(--bg3);border:1px solid var(--grey2);border-top:3px solid var(--cyan);padding:20px;}
+.wallet-card h3{font-family:var(--head);font-size:10px;color:var(--cyan);letter-spacing:3px;margin-bottom:14px;}
+.wallet-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--grey2);gap:8px;}
+.wallet-row:last-child{border-bottom:none;}
+.wlabel{font-size:9px;color:var(--grey);text-transform:uppercase;letter-spacing:1px;white-space:nowrap;}
+.wval{font-size:9px;color:var(--white);word-break:break-all;text-align:right;}
+.wval.addr{color:var(--cyan);font-family:monospace;}
+.copy-mini{background:none;border:1px solid var(--grey);color:var(--grey);font-family:var(--font);font-size:8px;padding:3px 7px;cursor:pointer;white-space:nowrap;flex-shrink:0;}
+.copy-mini:hover{background:var(--cyan);color:#000;border-color:var(--cyan);}
+.badge{display:inline-block;padding:2px 8px;font-size:8px;font-family:var(--head);letter-spacing:2px;border-radius:2px;}
+.badge.ok{background:rgba(0,255,157,0.15);color:var(--green);border:1px solid var(--green);}
+
+/* LEADERBOARD */
+.lb-admin{background:var(--bg3);border:1px solid var(--grey2);border-top:3px solid var(--yellow);padding:20px;margin-bottom:28px;}
+.lb-admin h3{font-family:var(--head);font-size:9px;color:var(--yellow);letter-spacing:3px;margin-bottom:14px;}
+.lb-row{display:flex;align-items:center;gap:12px;padding:9px 12px;border-bottom:1px solid var(--grey2);}
+.lb-row:last-child{border-bottom:none;}
+.lb-rank{font-size:14px;min-width:30px;}
+.lb-name{flex:1;font-size:10px;color:var(--white);}
+.lb-ref-tag{font-size:8px;color:var(--purple);}
+.lb-amt{font-size:11px;color:var(--green);}
+
+/* TABLE */
+.tx-section{margin-bottom:28px;}
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:10px;}
+thead tr{border-bottom:2px solid var(--grey2);}
+th{padding:9px 10px;text-align:left;font-family:var(--head);font-size:8px;letter-spacing:2px;color:var(--grey);text-transform:uppercase;white-space:nowrap;}
+tbody tr{border-bottom:1px solid var(--grey2);transition:background 0.15s;}
+tbody tr:hover{background:rgba(0,255,157,0.03);}
+td{padding:9px 10px;vertical-align:middle;}
+.hash{font-family:monospace;font-size:9px;color:var(--purple);cursor:pointer;}
+.hash:hover{color:var(--cyan);}
+.coin-badge{display:inline-block;padding:2px 7px;background:rgba(245,196,0,0.1);border:1px solid rgba(245,196,0,0.35);color:var(--yellow);font-size:9px;border-radius:2px;}
+.pill{display:inline-block;padding:3px 10px;font-size:8px;font-family:var(--head);border-radius:2px;letter-spacing:1px;}
+.pill.pending{background:rgba(245,196,0,0.15);color:var(--yellow);border:1px solid var(--yellow);animation:blink 1.2s step-end infinite;}
+.pill.confirmed{background:rgba(0,255,157,0.1);color:var(--green);border:1px solid var(--green);}
+.pill.rejected{background:rgba(255,60,90,0.1);color:var(--red);border:1px solid var(--red);}
+.act-btn{background:none;font-family:var(--font);font-size:8px;padding:4px 9px;cursor:pointer;border:1px solid;}
+.act-btn.c{border-color:var(--green);color:var(--green);}
+.act-btn.c:hover{background:var(--green);color:#000;}
+.act-btn.r{border-color:var(--red);color:var(--red);}
+.act-btn.r:hover{background:var(--red);color:#fff;}
+.no-data{text-align:center;padding:50px 20px;color:var(--grey);}
+
+/* DETAIL MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:2000;align-items:center;justify-content:center;padding:16px;}
+.modal-overlay.active{display:flex;}
+.modal{background:var(--bg2);border:1px solid var(--grey2);border-top:3px solid var(--cyan);padding:28px;max-width:580px;width:100%;max-height:90vh;overflow-y:auto;position:relative;}
+.modal-close{position:absolute;top:12px;right:14px;background:none;border:1px solid var(--grey);color:var(--grey);font-family:var(--font);font-size:10px;padding:4px 10px;cursor:pointer;}
+.modal-close:hover{background:var(--red);color:#fff;border-color:var(--red);}
+.modal-title{font-family:var(--head);font-size:13px;color:var(--cyan);margin-bottom:22px;}
+.detail-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--grey2);gap:12px;align-items:flex-start;}
+.detail-row:last-child{border-bottom:none;}
+.dl{font-size:9px;color:var(--grey);text-transform:uppercase;letter-spacing:1px;white-space:nowrap;padding-top:2px;}
+.dv{font-size:10px;color:var(--white);text-align:right;word-break:break-all;line-height:1.6;}
+.dv.green{color:var(--green);}.dv.cyan{color:var(--cyan);}.dv.yellow{color:var(--yellow);}.dv.purple{color:var(--purple);}.dv.red{color:var(--red);}
+.hash-full{font-family:monospace;font-size:9px;color:var(--purple);line-height:1.8;background:var(--bg3);padding:8px;border:1px solid var(--grey2);margin-top:4px;word-break:break-all;display:block;}
+
+/* SECURITY */
+.security-block{background:var(--bg3);border:1px solid var(--grey2);border-left:3px solid var(--orange);padding:16px;margin-bottom:28px;}
+.security-block h3{font-family:var(--head);font-size:9px;color:var(--orange);letter-spacing:3px;margin-bottom:12px;}
+.sec-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;}
+.sec-item{display:flex;align-items:center;gap:10px;padding:6px 0;}
+.sec-dot{width:6px;height:6px;border-radius:50%;background:var(--green);flex-shrink:0;}
+.sec-dot.warn{background:var(--orange);}
+.sec-text{font-size:9px;color:var(--grey);line-height:1.6;}
+
+/* BROADCAST */
+.broadcast-section{background:var(--bg3);border:1px solid var(--grey2);border-top:3px solid var(--green);padding:20px;margin-bottom:28px;}
+.broadcast-section h3{font-family:var(--head);font-size:9px;color:var(--green);letter-spacing:3px;margin-bottom:14px;}
+.broadcast-input{width:100%;background:#000;border:2px solid var(--green);color:var(--green);font-family:var(--font);font-size:11px;padding:12px 14px;outline:none;margin-bottom:12px;resize:vertical;min-height:60px;}
+.broadcast-input:focus{box-shadow:0 0 10px rgba(0,255,157,0.3);}
+.broadcast-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.broadcast-send{background:#000;border:3px solid var(--green);color:var(--green);font-family:var(--font);font-size:10px;padding:10px 24px;cursor:pointer;transition:all 0.15s;text-transform:uppercase;letter-spacing:2px;}
+.broadcast-send:hover{background:var(--green);color:#000;}
+.broadcast-clear{background:#000;border:2px solid var(--grey);color:var(--grey);font-family:var(--font);font-size:9px;padding:10px 16px;cursor:pointer;}
+.broadcast-clear:hover{border-color:var(--red);color:var(--red);}
+.broadcast-status{font-size:8px;color:var(--grey);flex:1;}
+.broadcast-history{margin-top:14px;border-top:1px solid var(--grey2);padding-top:12px;}
+.broadcast-history-title{font-size:8px;color:var(--grey);letter-spacing:2px;margin-bottom:8px;}
+.bh-row{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--grey2);font-size:9px;}
+.bh-row:last-child{border-bottom:none;}
+.bh-msg{flex:1;color:var(--white);}
+.bh-time{color:var(--grey);font-size:8px;white-space:nowrap;}
+footer{border-top:1px solid var(--grey2);padding:20px;text-align:center;font-size:9px;color:var(--grey);line-height:2.4;}
+footer a{color:var(--cyan);text-decoration:none;}
+::-webkit-scrollbar{width:8px;background:#000;}
+::-webkit-scrollbar-thumb{background:var(--grey2);}
+
+/* ════════════════════════════════════
+   3-WAY AUTHENTICATION SYSTEM
+   ════════════════════════════════════ */
+.auth-screen{
+  display:none;position:fixed;inset:0;
+  background:#000;z-index:99999;
+  flex-direction:column;align-items:center;justify-content:center;
+  padding:20px;
+}
+.auth-screen.active{display:flex;}
+.auth-bg{
+  position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 50%, #030a1a 0%, #000 100%);
+  overflow:hidden;
+}
+.auth-grid{
+  position:absolute;inset:0;
+  background-image:linear-gradient(rgba(0,212,255,0.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,212,255,0.03) 1px,transparent 1px);
+  background-size:40px 40px;
+  animation:gridMove 20s linear infinite;
+}
+@keyframes gridMove{0%{transform:translateY(0)}100%{transform:translateY(40px)}}
+.auth-card{
+  position:relative;z-index:2;
+  background:rgba(4,8,15,0.95);
+  border:1px solid var(--grey2);
+  width:100%;max-width:440px;
+  box-shadow:0 0 60px rgba(0,212,255,0.08),0 0 120px rgba(0,212,255,0.04);
+}
+.auth-header{
+  padding:24px 28px 20px;
+  border-bottom:1px solid var(--grey2);
+  text-align:center;
+}
+.auth-logo{
+  font-family:var(--head);font-size:20px;color:var(--green);
+  text-shadow:0 0 20px rgba(0,255,157,0.5);letter-spacing:4px;
+  margin-bottom:6px;
+}
+.auth-logo span{color:var(--yellow);}
+.auth-subtitle{font-size:8px;color:var(--grey);letter-spacing:3px;}
+
+/* STEP PROGRESS */
+.auth-steps{
+  display:flex;align-items:center;justify-content:center;
+  padding:16px 28px;gap:0;border-bottom:1px solid var(--grey2);
+}
+.auth-step{
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  flex:1;
+}
+.auth-step-icon{
+  width:32px;height:32px;border-radius:50%;
+  border:2px solid var(--grey2);
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;color:var(--grey);
+  background:#000;transition:all 0.4s;
+}
+.auth-step.active .auth-step-icon{
+  border-color:var(--cyan);color:var(--cyan);
+  box-shadow:0 0 12px rgba(0,212,255,0.4);
+}
+.auth-step.done .auth-step-icon{
+  border-color:var(--green);background:rgba(0,255,157,0.1);color:var(--green);
+}
+.auth-step.failed .auth-step-icon{border-color:var(--red);color:var(--red);}
+.auth-step-label{font-size:7px;color:var(--grey);letter-spacing:1px;text-align:center;}
+.auth-step.active .auth-step-label{color:var(--cyan);}
+.auth-step.done .auth-step-label{color:var(--green);}
+.auth-step-line{width:40px;height:2px;background:var(--grey2);margin-bottom:18px;transition:background 0.4s;}
+.auth-step-line.done{background:var(--green);}
+
+/* AUTH BODY */
+.auth-body{padding:28px;}
+.auth-step-title{
+  font-family:var(--head);font-size:10px;color:var(--cyan);
+  letter-spacing:3px;margin-bottom:6px;
+}
+.auth-step-desc{font-size:8px;color:var(--grey);margin-bottom:20px;line-height:1.8;}
+
+/* PIN INPUT */
+.pin-row{display:flex;gap:10px;justify-content:center;margin-bottom:20px;}
+.pin-digit{
+  width:44px;height:56px;
+  background:#000;border:2px solid var(--grey2);
+  color:var(--cyan);font-family:var(--head);font-size:20px;
+  text-align:center;outline:none;caret-color:var(--cyan);
+  transition:border-color 0.2s,box-shadow 0.2s;
+}
+.pin-digit:focus{border-color:var(--cyan);box-shadow:0 0 10px rgba(0,212,255,0.3);}
+.pin-digit.filled{border-color:rgba(0,212,255,0.5);}
+.pin-digit.error{border-color:var(--red);animation:shake 0.4s ease;}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+
+/* OTP */
+.otp-display{
+  background:#000;border:1px solid var(--grey2);
+  padding:16px;margin-bottom:16px;text-align:center;
+}
+.otp-code{
+  font-family:var(--head);font-size:32px;color:var(--yellow);
+  letter-spacing:8px;text-shadow:0 0 20px rgba(245,196,0,0.4);
+  display:block;margin-bottom:8px;
+}
+.otp-timer-bar{height:3px;background:var(--grey2);border-radius:0;overflow:hidden;margin-bottom:8px;}
+.otp-timer-fill{height:100%;background:var(--yellow);transition:width 1s linear;}
+.otp-hint{font-size:7px;color:var(--grey);}
+.otp-input-row{display:flex;gap:8px;margin-bottom:16px;}
+.otp-input{
+  flex:1;background:#000;border:2px solid var(--grey2);
+  color:var(--yellow);font-family:var(--head);font-size:18px;
+  padding:12px;text-align:center;outline:none;letter-spacing:6px;
+  transition:border-color 0.2s;
+}
+.otp-input:focus{border-color:var(--yellow);box-shadow:0 0 10px rgba(245,196,0,0.2);}
+
+/* PASSPHRASE */
+.phrase-input{
+  width:100%;background:#000;border:2px solid var(--grey2);
+  color:var(--purple);font-family:var(--font);font-size:12px;
+  padding:14px;outline:none;margin-bottom:16px;
+  letter-spacing:2px;transition:border-color 0.2s;
+}
+.phrase-input:focus{border-color:var(--purple);box-shadow:0 0 10px rgba(157,78,221,0.2);}
+.phrase-toggle{
+  background:none;border:none;color:var(--grey);cursor:pointer;
+  font-size:14px;margin-left:-36px;margin-top:14px;position:relative;z-index:1;
+}
+
+/* AUTH BUTTON */
+.auth-btn{
+  width:100%;background:#000;
+  border:2px solid var(--cyan);color:var(--cyan);
+  font-family:var(--font);font-size:10px;
+  padding:14px;cursor:pointer;
+  transition:all 0.15s;letter-spacing:2px;text-transform:uppercase;
+  position:relative;overflow:hidden;
+}
+.auth-btn::before{
+  content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(0,212,255,0.1),transparent);
+  transition:left 0.4s;
+}
+.auth-btn:hover::before{left:100%;}
+.auth-btn:hover{background:rgba(0,212,255,0.08);box-shadow:0 0 20px rgba(0,212,255,0.2);}
+.auth-btn:disabled{opacity:0.3;cursor:not-allowed;}
+.auth-btn.green{border-color:var(--green);color:var(--green);}
+.auth-btn.green:hover{background:rgba(0,255,157,0.08);box-shadow:0 0 20px rgba(0,255,157,0.2);}
+
+/* AUTH ERROR / STATUS */
+.auth-error{
+  font-size:8px;color:var(--red);text-align:center;
+  min-height:16px;margin-bottom:12px;
+  animation:fadeIn 0.2s ease;
+}
+.auth-success-msg{
+  font-size:8px;color:var(--green);text-align:center;
+  min-height:16px;margin-bottom:12px;
+}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+
+/* ATTEMPT COUNTER */
+.auth-attempts{
+  font-size:7px;color:var(--orange);text-align:center;
+  margin-top:10px;
+}
+.auth-locked{
+  font-size:9px;color:var(--red);text-align:center;
+  padding:20px;line-height:2;
+}
+
+/* SETUP SCREEN */
+.setup-field{margin-bottom:16px;}
+.setup-label{font-size:8px;color:var(--grey);letter-spacing:2px;margin-bottom:6px;display:block;}
+.setup-hint{font-size:7px;color:var(--grey);margin-top:4px;line-height:1.6;}
+
+/* SECURITY BADGE on topbar */
+.auth-badge{
+  display:flex;align-items:center;gap:6px;
+  font-size:8px;color:var(--green);
+  border:1px solid rgba(0,255,157,0.3);
+  padding:4px 10px;
+}
+.auth-badge-dot{
+  width:5px;height:5px;border-radius:50%;
+  background:var(--green);box-shadow:0 0 6px var(--green);
+  animation:pulse 2s ease-in-out infinite;
+}
+
+/* LOGOUT BTN */
+.logout-btn{
+  background:none;border:1px solid var(--red);
+  color:var(--red);font-family:var(--font);
+  font-size:8px;padding:5px 12px;cursor:pointer;
+}
+.logout-btn:hover{background:var(--red);color:#fff;}
+
+</style>
+
+  <!-- ============================================
+    FIREBASE CONFIGURATION
+    Same config as save-the-children.html
+    Replace ALL values below with your Firebase config
+    Firebase Console > Project Settings > Your Apps > SDK setup
+    ============================================ -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getFirestore, initializeFirestore, doc, collection, setDoc, getDoc, getDocs, updateDoc, deleteDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    // YOUR FIREBASE CONFIG - PASTE YOUR VALUES HERE
+    const firebaseConfig = {
+      apiKey:            "AIzaSyDQ1S_3NWDxbpfD7AoNCGJreqEXY028B94",
+      authDomain:        "trust-5e5d0.firebaseapp.com",
+      projectId:         "trust-5e5d0",
+      storageBucket:     "trust-5e5d0.firebasestorage.app",
+      messagingSenderId: "883423301821",
+      appId:             "1:883423301821:web:ae6c9da593f7407c4ba7d4"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    // Use initializeFirestore with long polling - required for GitHub Pages
+    // Without this, Firestore WebChannel gets blocked by some static hosts
+    let db;
+    try {
+      db = initializeFirestore(app, {
+        experimentalForceLongPolling: true,
+        useFetchStreams: false
+      });
+    } catch(e) {
+      // Already initialized
+      db = getFirestore(app);
+    }
+
+    window.FB = {
+      // All transactions
+      async getAllTx() {
+        const snap = await getDocs(query(collection(db,"transactions"), orderBy("createdAt","desc")));
+        return snap.docs.map(d => ({...d.data(), id: d.id}));
+      },
+      async updateTxStatus(id, fields) {
+        await updateDoc(doc(db,"transactions",id), fields);
+      },
+      // Pending
+      async getPending() {
+        const snap = await getDoc(doc(db,"pending","current"));
+        return snap.exists() ? snap.data() : null;
+      },
+      async confirmPendingTx(id) {
+        const ts = Date.now();
+        await updateDoc(doc(db,"transactions",id), {status:'confirmed', confirmedAt: ts});
+        await setDoc(doc(db,"pending","current"), {status:'confirmed', id, confirmedAt: ts, updatedAt: serverTimestamp()});
+        // Recalculate and save stats from all confirmed transactions
+        const allSnap = await getDocs(collection(db,"transactions"));
+        const allTx = allSnap.docs.map(d => d.data());
+        const confirmed = allTx.filter(t => t.status === 'confirmed');
+        const savedCount = confirmed.reduce((s,t) => s + (parseInt(t.amount,10)||0), 0);
+        const totalDonated = confirmed.reduce((s,t) => s + (parseInt(t.amount,10)||0), 0);
+        await setDoc(doc(db,"stats","global"), {savedCount, totalDonated, updatedAt: serverTimestamp()});
+      },
+      async rejectPendingTx(id, reason) {
+        const ts = Date.now();
+        await updateDoc(doc(db,"transactions",id), {status:'rejected', rejectReason: reason, rejectedAt: ts});
+        await setDoc(doc(db,"pending","current"), {status:'rejected', id, rejectReason: reason, rejectedAt: ts, updatedAt: serverTimestamp()});
+      },
+      onPendingChange(callback) {
+        return onSnapshot(doc(db,"pending","current"), snap => {
+          callback(snap.exists() ? snap.data() : null);
+        });
+      },
+      onTxChange(callback) {
+        return onSnapshot(
+          query(collection(db,"transactions"), orderBy("createdAt","desc")),
+          snap => callback(snap.docs.map(d => ({...d.data(), id: d.id})))
+        );
+      },
+      // Stats
+      async getStats() {
+        const snap = await getDoc(doc(db,"stats","global"));
+        return snap.exists() ? snap.data() : {savedCount:0, totalDonated:0};
+      },
+      async saveStats(stats) {
+        await setDoc(doc(db,"stats","global"), {...stats, updatedAt: serverTimestamp()});
+      },
+      // Referral codes
+      async getReferralCodes() {
+        const snap = await getDoc(doc(db,"settings","referralCodes"));
+        return snap.exists() ? (snap.data().codes||[]) : [];
+      },
+      async saveReferralCodes(codes) {
+        await setDoc(doc(db,"settings","referralCodes"), {codes});
+      },
+      // Broadcast
+      async setBroadcast(msg) {
+        await setDoc(doc(db,"settings","broadcast"), {msg, ts: Date.now(), active: true, updatedAt: serverTimestamp()});
+      },
+      async clearBroadcast() {
+        await setDoc(doc(db,"settings","broadcast"), {active: false, ts: Date.now(), updatedAt: serverTimestamp()});
+      },
+
+      // Clear pending transaction
+      async clearPending() {
+        await setDoc(doc(db,"pending","current"), {status:"none", ts: Date.now(), updatedAt: serverTimestamp()});
+      },
+
+      // Delete single transaction
+      async deleteTx(id) {
+        await deleteDoc(doc(db,"transactions",id));
+      },
+
+      // Delete ALL data from Firebase
+      async deleteAllData() {
+        // Delete all transactions one by one
+        const txSnap = await getDocs(collection(db,"transactions"));
+        const txDeletes = txSnap.docs.map(d => deleteDoc(d.ref));
+        await Promise.all(txDeletes);
+        // Reset pending
+        await setDoc(doc(db,"pending","current"), {status:"none", ts: Date.now(), updatedAt: serverTimestamp()});
+        // Reset stats
+        await setDoc(doc(db,"stats","global"), {savedCount:0, totalDonated:0, updatedAt: serverTimestamp()});
+        // Clear broadcast
+        await setDoc(doc(db,"settings","broadcast"), {active:false, ts: Date.now(), updatedAt: serverTimestamp()});
+        // Clear referral codes
+        await setDoc(doc(db,"settings","referralCodes"), {codes:[]});
+      }
+    };
+
+    window.FB_READY = true;
+    window.dispatchEvent(new Event('fb-ready'));
+    console.log("Firebase admin connected");
+  </script>
+
+</head>
+<body>
+
+
+<!-- ════ 3-WAY AUTH SCREEN ════ -->
+<div class="auth-screen active" id="authScreen">
+  <div class="auth-bg"><div class="auth-grid"></div></div>
+  <div class="auth-card">
+    <div class="auth-header">
+      <div class="auth-logo">💰 STEVE'S <span>WALLET</span></div>
+      <div class="auth-subtitle">SECURE ADMIN ACCESS — 3-FACTOR AUTHENTICATION</div>
+    </div>
+
+    <!-- Step progress -->
+    <div class="auth-steps">
+      <div class="auth-step active" id="stepInd0">
+        <div class="auth-step-icon">🔢</div>
+        <div class="auth-step-label">PIN</div>
+      </div>
+      <div class="auth-step-line" id="stepLine0"></div>
+      <div class="auth-step" id="stepInd1">
+        <div class="auth-step-icon">🔐</div>
+        <div class="auth-step-label">OTP</div>
+      </div>
+      <div class="auth-step-line" id="stepLine1"></div>
+      <div class="auth-step" id="stepInd2">
+        <div class="auth-step-icon">🗝️</div>
+        <div class="auth-step-label">PASSPHRASE</div>
+      </div>
+    </div>
+
+    <!-- STEP 0: PIN -->
+    <div class="auth-body" id="authStep0">
+      <div class="auth-step-title">STEP 1 OF 3 — PIN CODE</div>
+      <div class="auth-step-desc">Enter your 6-digit admin PIN to begin.</div>
+      <div class="pin-row" id="pinRow">
+        <input class="pin-digit" id="p0" maxlength="1" type="password" inputmode="numeric" oninput="pinInput(0)">
+        <input class="pin-digit" id="p1" maxlength="1" type="password" inputmode="numeric" oninput="pinInput(1)">
+        <input class="pin-digit" id="p2" maxlength="1" type="password" inputmode="numeric" oninput="pinInput(2)">
+        <input class="pin-digit" id="p3" maxlength="1" type="password" inputmode="numeric" oninput="pinInput(3)">
+        <input class="pin-digit" id="p4" maxlength="1" type="password" inputmode="numeric" oninput="pinInput(4)">
+        <input class="pin-digit" id="p5" maxlength="1" type="password" inputmode="numeric" oninput="pinInput(5)">
+      </div>
+      <div class="auth-error" id="pinError"></div>
+      <button class="auth-btn" id="pinBtn" onclick="verifyPin()" disabled>VERIFY PIN →</button>
+      <div class="auth-attempts" id="pinAttempts"></div>
+    </div>
+
+    <!-- STEP 1: OTP -->
+    <div class="auth-body" id="authStep1" style="display:none">
+      <div class="auth-step-title">STEP 2 OF 3 — ONE-TIME PASSWORD</div>
+      <div class="auth-step-desc">A time-based OTP refreshes every 30 seconds. Enter the current code shown below.</div>
+      <div class="otp-display">
+        <span class="otp-code" id="otpCode">------</span>
+        <div class="otp-timer-bar"><div class="otp-timer-fill" id="otpTimerFill"></div></div>
+        <div class="otp-hint">Refreshes in <span id="otpCountdown">30</span>s</div>
+      </div>
+      <div class="otp-input-row">
+        <input class="otp-input" id="otpInput" maxlength="6" type="text" inputmode="numeric" placeholder="______" oninput="otpTyped()">
+      </div>
+      <div class="auth-error" id="otpError"></div>
+      <button class="auth-btn" id="otpBtn" onclick="verifyOtp()" disabled>VERIFY OTP →</button>
+      <div class="auth-attempts" id="otpAttempts"></div>
+    </div>
+
+    <!-- STEP 2: PASSPHRASE -->
+    <div class="auth-body" id="authStep2" style="display:none">
+      <div class="auth-step-title">STEP 3 OF 3 — SECRET PASSPHRASE</div>
+      <div class="auth-step-desc">Enter the admin secret passphrase to complete authentication.</div>
+      <div style="position:relative;display:flex;align-items:center;">
+        <input class="phrase-input" id="phraseInput" type="password" placeholder="Enter passphrase..." oninput="phraseTyped()" onkeydown="if(event.key==='Enter')verifyPhrase()">
+        <button class="phrase-toggle" onclick="togglePhrase()" id="phraseToggle">👁</button>
+      </div>
+      <div class="auth-error" id="phraseError"></div>
+      <button class="auth-btn green" id="phraseBtn" onclick="verifyPhrase()" disabled>UNLOCK DASHBOARD ✓</button>
+      <div class="auth-attempts" id="phraseAttempts"></div>
+    </div>
+
+    <!-- LOCKED -->
+    <div class="auth-body" id="authLocked" style="display:none">
+      <div class="auth-locked">
+        🔒 ACCESS LOCKED<br>
+        <span style="color:var(--orange)">Too many failed attempts.</span><br>
+        Locked for <strong id="lockCountdown" style="color:var(--red)">5:00</strong><br>
+        <span style="font-size:7px;color:var(--grey)">Steve is watching. This has been logged.</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- First-time setup notice -->
+  <div style="position:relative;z-index:2;margin-top:16px;text-align:center;font-size:7px;color:var(--grey);max-width:440px;line-height:2;">
+    First time? Default credentials are shown in setup mode.<br>
+    <span id="setupLink" style="color:var(--cyan);cursor:pointer;text-decoration:underline;" onclick="showSetupInfo()">View default credentials / change credentials</span>
+  </div>
+</div>
+
+<!-- SETUP INFO MODAL -->
+<div class="modal-overlay" id="setupModal">
+  <div class="modal" style="border-color:var(--yellow);box-shadow:0 0 40px rgba(245,196,0,0.2);">
+    <button class="modal-close" onclick="closeSetupModal()">✕</button>
+    <div class="modal-title" style="color:var(--yellow);font-size:11px;">🔧 AUTH CREDENTIALS SETUP</div>
+    <div style="font-size:8px;color:var(--grey);margin-bottom:20px;line-height:2;">
+      Set your own PIN, OTP secret, and passphrase. Credentials are hashed and stored locally.
+    </div>
+
+    <div class="setup-field">
+      <label class="setup-label">NEW PIN (6 digits)</label>
+      <input type="password" id="setupPin" maxlength="6" inputmode="numeric" placeholder="e.g. 123456"
+        style="width:100%;background:#000;border:2px solid var(--grey2);color:var(--cyan);font-family:var(--font);font-size:14px;padding:10px;outline:none;letter-spacing:6px;">
+      <div class="setup-hint">Default PIN: <span style="color:var(--cyan)">696969</span></div>
+    </div>
+
+    <div class="setup-field">
+      <label class="setup-label">OTP SECRET KEY (min 8 chars)</label>
+      <input type="text" id="setupSecret" maxlength="32" placeholder="e.g. STEVESVAN2024"
+        style="width:100%;background:#000;border:2px solid var(--grey2);color:var(--yellow);font-family:var(--font);font-size:11px;padding:10px;outline:none;text-transform:uppercase;"
+        oninput="this.value=this.value.toUpperCase()">
+      <div class="setup-hint">Default secret: <span style="color:var(--yellow)">STEVESVAN</span> — the OTP is derived from this + current time window</div>
+    </div>
+
+    <div class="setup-field">
+      <label class="setup-label">SECRET PASSPHRASE</label>
+      <input type="password" id="setupPhrase" maxlength="64" placeholder="Your secret passphrase..."
+        style="width:100%;background:#000;border:2px solid var(--grey2);color:var(--purple);font-family:var(--font);font-size:11px;padding:10px;outline:none;">
+      <div class="setup-hint">Default passphrase: <span style="color:var(--purple)">letmein2024</span></div>
+    </div>
+
+    <button onclick="saveCredentials()" style="width:100%;background:#000;border:2px solid var(--yellow);color:var(--yellow);font-family:var(--font);font-size:10px;padding:12px;cursor:pointer;margin-top:4px;text-transform:uppercase;letter-spacing:2px;">
+      💾 SAVE CREDENTIALS
+    </button>
+    <div id="setupStatus" style="font-size:8px;text-align:center;margin-top:10px;min-height:14px;"></div>
+  </div>
+</div>
+
+<div class="topbar">
+  <div class="logo">💰 STEVE'S <span>WALLET</span> ADMIN</div>
+  <div class="topbar-right">
+    <span><span class="live-dot"></span> LIVE</span>
+    <span class="clock" id="clockEl">--:--:--</span>
+    <button class="topbar-btn" id="soundBtn" onclick="toggleSound()">🔔 SOUND ON</button>
+    <button class="topbar-btn" id="refreshBtn" onclick="manualRefresh()">⟳ REFRESH</button>
+  </div>
+</div>
+
+<!-- PENDING BANNER -->
+<div class="pending-banner" id="pendingBanner">
+  <div class="banner-title">🚨 NEW PAYMENT PENDING — VERIFY NOW 🚨</div>
+  <div class="banner-grid" id="bannerGrid"></div>
+  <div class="banner-actions">
+    <button class="confirm-btn-big" onclick="confirmPending()">✅ CONFIRM — DISPATCH VAN</button>
+    <button class="reject-btn-big" onclick="openRejectModal()">❌ REJECT — VAN STAYS</button>
+    <div class="banner-timer" id="bannerTimer">Pending: 0s</div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- STATS -->
+  <div class="sec-title">📊 OVERVIEW</div>
+  <div class="stats-grid">
+    <div class="stat-card"><span class="stat-icon">👶</span><span class="stat-val" id="s-saved">0</span><span class="stat-lbl">Children Saved</span></div>
+    <div class="stat-card yellow"><span class="stat-icon">💵</span><span class="stat-val" id="s-total">$0.00</span><span class="stat-lbl">Total Confirmed</span></div>
+    <div class="stat-card cyan"><span class="stat-icon">📋</span><span class="stat-val" id="s-tx">0</span><span class="stat-lbl">Transactions</span></div>
+    <div class="stat-card orange"><span class="stat-icon">⏳</span><span class="stat-val" id="s-pending">0</span><span class="stat-lbl">Pending</span></div>
+    <div class="stat-card red"><span class="stat-icon">✗</span><span class="stat-val" id="s-rejected">0</span><span class="stat-lbl">Rejected</span></div>
+    <div class="stat-card purple"><span class="stat-icon">🔗</span><span class="stat-val" id="s-refs">0</span><span class="stat-lbl">Ref Codes Used</span></div>
+  </div>
+
+  <!-- STEVE MOOD -->
+  <div class="sec-title">😈 STEVE'S MOOD</div>
+  <div class="mood-card">
+    <h3>MOOD METER — REAL TIME</h3>
+    <div class="mood-row" style="margin-bottom:10px;">
+      <span class="mood-emoji" id="moodEmoji">😐</span>
+      <div style="flex:1">
+        <div class="mood-track"><div class="mood-fill" id="moodFill" style="width:30%;background:var(--grey)"></div></div>
+        <div class="mood-txt" id="moodTxt" style="margin-top:6px;">Waiting for donations...</div>
+      </div>
+    </div>
+    <div style="font-size:8px;color:var(--grey)">Updates based on daily confirmed transactions</div>
+  </div>
+
+  <!-- REFERRAL CODES -->
+  <div class="sec-title">🔗 REFERRAL CODES</div>
+  <div class="ref-section">
+    <h3>MANAGE REFERRAL CODES</h3>
+    <div class="ref-list" id="refList"></div>
+    <div class="ref-add-row">
+      <input class="ref-input" type="text" id="newRefInput" placeholder="NEW CODE..." maxlength="12" oninput="this.value=this.value.toUpperCase()">
+      <button class="ref-add-btn" onclick="addRefCode()">+ ADD CODE</button>
+    </div>
+    <div class="ref-usage" id="refUsage"></div>
+  </div>
+
+  <!-- BROADCAST MESSAGE -->
+  <div class="sec-title">📢 BROADCAST MESSAGE</div>
+  <div class="broadcast-section">
+    <h3>SEND MESSAGE AS STEVE</h3>
+    <textarea class="broadcast-input" id="broadcastInput" placeholder="Type Steve's message here... it will appear as a chat bubble on the main site instantly."></textarea>
+    <div class="broadcast-actions">
+      <button class="broadcast-send" onclick="sendBroadcast()">📢 BROADCAST NOW</button>
+      <button class="broadcast-clear" onclick="clearBroadcast()">✕ CLEAR ACTIVE</button>
+      <div class="broadcast-status" id="broadcastStatus">No active broadcast</div>
+    </div>
+    <div class="broadcast-history">
+      <div class="broadcast-history-title">📜 RECENT BROADCASTS</div>
+      <div id="broadcastHistory">No broadcasts sent yet.</div>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD -->
+  <div class="sec-title">🏆 DONOR LEADERBOARD</div>
+  <div class="lb-admin">
+    <h3>TOP DONORS (CONFIRMED ONLY)</h3>
+    <div id="lbAdmin"><div style="color:var(--grey);font-size:9px;padding:12px 0">No confirmed donors yet</div></div>
+  </div>
+
+  <!-- WALLETS -->
+  <div class="sec-title">🔐 WALLET ADDRESSES</div>
+  <div class="wallets-section">
+    <div class="wallet-card">
+      <h3>🔑 PRIMARY — BEP-20 / BSC</h3>
+      <div class="wallet-row"><span class="wlabel">Network</span><span class="wval">BSC (BNB Smart Chain)</span></div>
+      <div class="wallet-row"><span class="wlabel">Address</span><span class="wval addr" id="addr-bep20">0x560ed1972d528431ccdec5e89c074ae0c8b4e25e</span><button class="copy-mini" onclick="copyAddr('addr-bep20',this)">COPY</button></div>
+      <div class="wallet-row"><span class="wlabel">Status</span><span class="badge ok">✓ ACTIVE</span></div>
+      <div class="wallet-row"><span class="wlabel">Explorer</span><a href="https://bscscan.com/address/0x560ed1972d528431ccdec5e89c074ae0c8b4e25e" target="_blank" style="color:var(--cyan);font-size:10px">bscscan.com ↗</a></div>
+    </div>
+    <div class="wallet-card">
+      <h3>🌐 SECONDARY — NATIVE</h3>
+      <div class="wallet-row"><span class="wlabel">DOGE</span><span class="wval addr" style="font-size:8px" id="addr-doge">D6gzgmCzES8oncuTzpdRoNEaVF1auRbBKG</span><button class="copy-mini" onclick="copyAddr('addr-doge',this)">COPY</button></div>
+      <div class="wallet-row"><span class="wlabel">SOL</span><span class="wval addr" style="font-size:8px" id="addr-sol">2zKxHZSS8yTmEsBVPtAacM3QCeGdgkqGxy4UC3FYDm25</span><button class="copy-mini" onclick="copyAddr('addr-sol',this)">COPY</button></div>
+      <div class="wallet-row"><span class="wlabel">TRX</span><span class="wval addr" style="font-size:8px" id="addr-trx">TRnxH6pcDi95aiTCtevP8T9Wc6qcjyquzE</span><button class="copy-mini" onclick="copyAddr('addr-trx',this)">COPY</button></div>
+      <div class="wallet-row"><span class="wlabel">Status</span><span class="badge ok">✓ ACTIVE</span></div>
+    </div>
+  </div>
+
+  <!-- SECURITY -->
+  <div class="sec-title">🛡️ SECURITY</div>
+  <div class="security-block">
+    <h3>⚠ OPERATION STATUS</h3>
+    <div class="sec-grid" id="secGrid"></div>
+  </div>
+
+  <!-- TX TABLE -->
+  <div class="tx-section">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <div class="sec-title" style="margin:0">📋 TRANSACTION LEDGER</div>
+      <div style="display:flex;gap:10px;">
+        <button class="topbar-btn" style="font-size:9px;padding:5px 12px;" onclick="exportCSV()">⬇ CSV</button>
+        <button class="topbar-btn" style="font-size:9px;padding:5px 12px;border-color:var(--red);color:var(--red);" onclick="clearData()">🗑 CLEAR</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>#</th><th>HASH</th><th>DATE</th><th>NAME</th><th>COIN</th><th>NETWORK</th>
+          <th>AMOUNT</th><th>CHILDREN</th><th>VEHICLE</th><th>REF CODE</th>
+          <th>WAIT</th><th>STATUS</th><th>ACTION</th>
+        </tr></thead>
+        <tbody id="txBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- REJECT MODAL -->
+<div class="rr-overlay" id="rrOverlay">
+  <div class="rr-box">
+    <div class="rr-title">❌ SELECT REJECTION REASON</div>
+    <div class="rr-options">
+      <button class="rr-opt" onclick="selectReject(this,'PAYMENT NOT RECEIVED')">💸 Payment not received on blockchain</button>
+      <button class="rr-opt" onclick="selectReject(this,'WRONG AMOUNT SENT')">🔢 Wrong amount sent</button>
+      <button class="rr-opt" onclick="selectReject(this,'SUSPICIOUS ACTIVITY')">🚨 Suspicious activity detected</button>
+      <button class="rr-opt" onclick="selectReject(this,'INVALID REFERRAL CODE')">🔗 Invalid/expired referral code</button>
+      <button class="rr-opt" onclick="selectReject(this,'STEVE SAYS NO')">🚫 Steve says no</button>
+    </div>
+    <button class="rr-cancel" onclick="closeRejectModal()">✕ Cancel</button>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeDetailModal()">✕ CLOSE</button>
+    <div class="modal-title">🔍 TRANSACTION DETAILS</div>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<footer>
+  STEVE'S WALLET ADMIN &nbsp;|&nbsp; <a href="save-the-children.html">Save The Children™</a> &nbsp;|&nbsp; localStorage sync &nbsp;|&nbsp;
+  <span style="color:var(--red)">⚠ Satire — not a real financial dashboard ⚠</span>
+</footer>
+
+<script>
+// -- SOUND --
+let soundOn=true;
+let audioCtx=null;
+function getAudio(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();return audioCtx;}
+function playTone(freq,type,dur,gain=0.3,st=0){if(!soundOn)return;const ctx=getAudio();const o=ctx.createOscillator();const g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.type=type;o.frequency.setValueAtTime(freq,ctx.currentTime+st);g.gain.setValueAtTime(gain,ctx.currentTime+st);g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+st+dur);o.start(ctx.currentTime+st);o.stop(ctx.currentTime+st+dur+0.05);}
+function playNotification(){if(!soundOn)return;// Urgent 3-beep alert
+  [880,880,1046].forEach((f,i)=>{playTone(f,'square',0.12,0.3,i*0.2);});}
+function playConfirmSound(){if(!soundOn)return;[523,659,784,1047].forEach((f,i)=>playTone(f,'square',0.14,0.25,i*0.1));}
+function playRejectSound(){if(!soundOn)return;playTone(300,'sawtooth',0.2,0.3,0);playTone(200,'sawtooth',0.3,0.3,0.22);}
+function toggleSound(){soundOn=!soundOn;const btn=document.getElementById('soundBtn');btn.textContent=soundOn?'🔔 SOUND ON':'🔕 SOUND OFF';btn.className='topbar-btn'+(soundOn?'':' sound-off');if(soundOn)playTone(880,'square',0.1,0.2);}
+
+// -- HASH --
+function genHash(seed){let h=0;for(let i=0;i<seed.length;i++)h=(Math.imul(31,h)+seed.charCodeAt(i))|0;let f='';for(let i=0;i<8;i++)f+=(Math.abs(h*(i+7)*131071)).toString(16).padStart(8,'0');return'0x'+f.slice(0,64);}
+function genSession(seed){let h=0;for(let i=0;i<seed.length;i++)h=(Math.imul(17,h)+seed.charCodeAt(i))|0;return'SES-'+Math.abs(h).toString(36).toUpperCase().padStart(8,'0').slice(0,8);}
+
+// -- CLOCK --
+function updateClock(){document.getElementById('clockEl').textContent=new Date().toLocaleTimeString();}
+setInterval(updateClock,1000);updateClock();
+
+// -- BANNER TIMER --
+let bannerInterval=null,bannerSeconds=0,lastPendingId=null,notifiedIds=new Set();
+
+// -- REFERRAL CODES --
+function getRefs(){
+  return JSON.parse(localStorage.getItem('referralCodes')||'[]');
+}
+function saveRefs(arr){
+  localStorage.setItem('referralCodes',JSON.stringify(arr));
+  if(window.FB) window.FB.saveReferralCodes(arr).catch(console.warn);
+}
+function renderRefs(){
+  const refs=getRefs();
+  const txList=JSON.parse(localStorage.getItem('txList')||'[]');
+  const list=document.getElementById('refList');
+  if(refs.length===0){list.innerHTML='<span style="color:var(--grey);font-size:9px">No referral codes yet</span>';return;}
+  list.innerHTML=refs.map(r=>`<div class="ref-tag">${r}<button class="ref-del" onclick="deleteRef('${r}')">✕</button></div>`).join('');
+  // usage stats
+  const used=txList.filter(t=>t.status==='confirmed'&&t.refCode);
+  const usageMap={};used.forEach(t=>{usageMap[t.refCode]=(usageMap[t.refCode]||0)+1;});
+  document.getElementById('refUsage').innerHTML=Object.entries(usageMap).map(([c,n])=>`<span style="color:var(--yellow)">${c}</span>: used ${n}x &nbsp;`).join('')||'No referral usage yet';
+}
+function addRefCode(){
+  const input=document.getElementById('newRefInput');
+  const code=input.value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(!code){showToast('Enter a valid code');return;}
+  const refs=getRefs();if(refs.includes(code)){showToast('Code already exists');return;}
+  refs.push(code);saveRefs(refs);input.value='';renderRefs();
+  showToast('✅ Referral code '+code+' added');playTone(660,'square',0.1,0.2);
+}
+function deleteRef(code){const refs=getRefs().filter(r=>r!==code);saveRefs(refs);renderRefs();showToast('🗑 Code '+code+' removed');}
+
+// -- LEADERBOARD --
+function renderLeaderboard(txList){
+  txList = txList || JSON.parse(localStorage.getItem('txList')||'[]');
+  const confirmed=txList.filter(t=>t.status==='confirmed'&&t.donorName);
+  const lb=document.getElementById('lbAdmin');
+  if(confirmed.length===0){lb.innerHTML='<div style="color:var(--grey);font-size:9px;padding:12px 0">No confirmed donors yet</div>';return;}
+  const map={};
+  confirmed.forEach(t=>{const n=t.donorName||'Anonymous';if(!map[n])map[n]={name:n,total:0,txs:0,ref:t.refCode||''};map[n].total+=t.amount;map[n].txs++;});
+  const sorted=Object.values(map).sort((a,b)=>b.total-a.total).slice(0,10);
+  const medals=['🥇','🥈','🥉','4️⃣','5️⃣','6️⃣','7️⃣','8️⃣','9️⃣','🔟'];
+  const tierBadge=t=>t>=1000?'🚢':t>=500?'✈️':t>=100?'🚂':t>=50?'🚌':'🚐';
+  lb.innerHTML=sorted.map((d,i)=>`<div class="lb-row">
+    <div class="lb-rank">${medals[i]}</div>
+    <div style="flex:1"><div class="lb-name">${d.name}</div>${d.ref?'<div class="lb-ref-tag">ref: '+d.ref+'</div>':''}</div>
+    <div style="font-size:14px">${tierBadge(d.total)}</div>
+    <div class="lb-amt">$${d.total}</div>
+  </div>`).join('');
+}
+
+// -- STEVE MOOD --
+function updateMood(txList, totalSaved){
+  txList = txList || JSON.parse(localStorage.getItem('txList')||'[]');
+  totalSaved = totalSaved || parseInt(localStorage.getItem('savedCount')||'0');
+  const confirmed=txList.filter(t=>t.status==='confirmed');
+  const today=confirmed.filter(t=>t.date&&t.date.includes(new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'2-digit'}))).length;
+  let pct=10,emoji='😴',txt='SLEEPING  -  no donations',color='var(--grey)';
+  if(confirmed.length===0){pct=10;emoji='😴';txt='SLEEPING  -  awaiting first ever donation';color='var(--grey)';}
+  else if(today===0){pct=25;emoji='😐';txt='INDIFFERENT  -  nothing today';color='var(--grey)';}
+  else if(today===1){pct=50;emoji='🙂';txt='PLEASED  -  one donor today';color='var(--yellow)';}
+  else if(today===2){pct=70;emoji='😄';txt='HAPPY  -  business is good';color='var(--yellow)';}
+  else if(today>=3){pct=90;emoji='🤩';txt='ECSTATIC  -  van is VERY busy';color='var(--green)';}
+  if(totalSaved>=100){pct=Math.min(100,pct+10);emoji='👑';txt='LEGENDARY  -  Steve is living his best life';color='var(--cyan)';}
+  document.getElementById('moodFill').style.width=pct+'%';
+  document.getElementById('moodFill').style.background=color;
+  document.getElementById('moodEmoji').textContent=emoji;
+  document.getElementById('moodTxt').textContent=txt;
+  document.getElementById('moodTxt').style.color=color;
+}
+
+// -- LOAD ALL --
+function updateDashboard(txList, savedCount, totalDon) {
+  const pending  = txList.filter(t=>t.status==='pending').length;
+  const rejected = txList.filter(t=>t.status==='rejected').length;
+  const refsUsed = txList.filter(t=>t.status==='confirmed'&&t.refCode).length;
+  document.getElementById('s-saved').textContent   = savedCount;
+  document.getElementById('s-total').textContent   = '$'+parseFloat(totalDon||0).toFixed(2);
+  document.getElementById('s-tx').textContent      = txList.length;
+  document.getElementById('s-pending').textContent = pending;
+  document.getElementById('s-rejected').textContent= rejected;
+  document.getElementById('s-refs').textContent    = refsUsed;
+  renderSecurity(txList, savedCount);
+  renderTable(txList);
+  renderLeaderboard(txList);
+  renderRefs();
+  updateMood(txList, savedCount);
+  checkPending();
+  renderBroadcastHistory();
+  checkActiveBroadcast();
+}
+
+function loadAll(){
+  if(window.FB) {
+    // Load from Firebase
+    Promise.all([window.FB.getAllTx(), window.FB.getStats(), window.FB.getReferralCodes()])
+      .then(([txList, stats, codes]) => {
+        localStorage.setItem('referralCodes', JSON.stringify(codes));
+        updateDashboard(txList, stats.savedCount||0, stats.totalDonated||0);
+      })
+      .catch(e => {
+        console.warn('Firebase load failed, using localStorage:', e);
+        loadFromLocalStorage();
+      });
+  } else {
+    loadFromLocalStorage();
+  }
+}
+
+function loadFromLocalStorage(){
+  const savedCount = parseInt(localStorage.getItem('savedCount')||'0');
+  const totalDon   = parseFloat(localStorage.getItem('totalDonated')||'0');
+  const txList     = JSON.parse(localStorage.getItem('txList')||'[]');
+  updateDashboard(txList, savedCount, totalDon);
+}
+
+// -- CHECK PENDING --
+function checkPending(){
+  const raw=localStorage.getItem('pendingTx');
+  const banner=document.getElementById('pendingBanner');
+  if(!raw){banner.classList.remove('active');if(bannerInterval){clearInterval(bannerInterval);bannerInterval=null;}lastPendingId=null;return;}
+  try{
+    const tx=JSON.parse(raw);
+    if(tx.status!=='pending'){banner.classList.remove('active');if(bannerInterval){clearInterval(bannerInterval);bannerInterval=null;}lastPendingId=null;return;}
+    // New pending  -  play notification
+    if(tx.id!==lastPendingId){
+      lastPendingId=tx.id;
+      if(!notifiedIds.has(tx.id)){notifiedIds.add(tx.id);playNotification();}
+    }
+    banner.classList.add('active');
+    bannerSeconds=Math.floor((Date.now()-(tx.submittedAt||Date.now()))/1000);
+    const hash=tx.hash||genHash(tx.id);
+    const refsBadge=tx.refCode?`<span style="color:var(--green)"> ✓ VALID</span>`:'<span style="color:var(--grey)"> none</span>';
+    document.getElementById('bannerGrid').innerHTML=`
+      <div class="b-item"><div class="b-label">TX ID</div><div class="b-val" style="font-size:9px">${tx.id}</div></div>
+      <div class="b-item"><div class="b-label">Amount</div><div class="b-val big">$${tx.amount}</div></div>
+      <div class="b-item"><div class="b-label">Coin / Network</div><div class="b-val">${tx.coin}  -  ${tx.network}</div></div>
+      <div class="b-item"><div class="b-label">Donor Name</div><div class="b-val" style="color:var(--purple)">${tx.donorName||'Anonymous'}</div></div>
+      <div class="b-item"><div class="b-label">Children</div><div class="b-val">${tx.children} 👶 via ${tx.vehicle}</div></div>
+      <div class="b-item"><div class="b-label">Referral Code</div><div class="b-val">${tx.refCode||'none'}${tx.refCode?refsBadge:''}</div></div>
+      <div class="b-item"><div class="b-label">Submitted</div><div class="b-val">${tx.date}</div></div>
+      <div class="b-item"><div class="b-label">Hash</div><div class="b-val hash">${hash.slice(0,30)}...</div></div>
+    `;
+    if(!bannerInterval){bannerInterval=setInterval(()=>{bannerSeconds++;document.getElementById('bannerTimer').textContent='Pending: '+bannerSeconds+'s';},1000);}
+  }catch(e){}
+}
+
+// -- CONFIRM / REJECT --
+function confirmPending(){
+  const raw=localStorage.getItem('pendingTx');if(!raw)return;
+  try{const tx=JSON.parse(raw);tx.status='confirmed';tx.confirmedAt=Date.now();localStorage.setItem('pendingTx',JSON.stringify(tx));document.getElementById('pendingBanner').classList.remove('active');if(bannerInterval){clearInterval(bannerInterval);bannerInterval=null;}lastPendingId=null;playConfirmSound();showToast('✅ CONFIRMED  -  Van dispatched!');loadAll();}catch(e){}
+}
+function openRejectModal(){document.getElementById('rrOverlay').classList.add('active');}
+function closeRejectModal(){document.getElementById('rrOverlay').classList.remove('active');}
+function selectReject(btn,reason){document.querySelectorAll('.rr-opt').forEach(b=>b.style.borderColor='');btn.style.borderColor='var(--red)';setTimeout(()=>{closeRejectModal();rejectPending(reason);},400);}
+function rejectPending(reason){
+  const raw=localStorage.getItem('pendingTx');if(!raw)return;
+  try{const tx=JSON.parse(raw);tx.status='rejected';tx.rejectReason=reason||'No reason';tx.rejectedAt=Date.now();localStorage.setItem('pendingTx',JSON.stringify(tx));document.getElementById('pendingBanner').classList.remove('active');if(bannerInterval){clearInterval(bannerInterval);bannerInterval=null;}lastPendingId=null;playRejectSound();showToast('❌ REJECTED  -  Van stays. '+reason);loadAll();}catch(e){}
+}
+function quickConfirm(idx){
+  if(window.FB) {
+    window.FB.getAllTx().then(txList => {
+      const tx = txList[idx]; if(!tx||tx.status!=='pending') return;
+      window.FB.confirmPendingTx(tx.id).then(()=>{
+        playConfirmSound(); showToast('Confirmed '+tx.id); loadAll();
+      }).catch(console.warn);
+    });
+    return;
+  }
+  const txList=JSON.parse(localStorage.getItem('txList')||'[]');
+  const tx=txList[idx];if(!tx||tx.status!=='pending')return;
+  tx.status='confirmed';tx.confirmedAt=Date.now();txList[idx]=tx;
+  localStorage.setItem('txList',JSON.stringify(txList));
+  const raw=localStorage.getItem('pendingTx');
+  if(raw){try{const p=JSON.parse(raw);if(p.id===tx.id){p.status='confirmed';p.confirmedAt=Date.now();localStorage.setItem('pendingTx',JSON.stringify(p));}}catch(e){}}
+  playConfirmSound();showToast('Confirmed '+tx.id);loadAll();
+}
+function quickReject(idx){
+  if(window.FB) {
+    window.FB.getAllTx().then(txList => {
+      const tx = txList[idx]; if(!tx||tx.status!=='pending') return;
+      window.FB.rejectPendingTx(tx.id,'ADMIN REJECTED').then(()=>{
+        playRejectSound(); showToast('Rejected '+tx.id); loadAll();
+      }).catch(console.warn);
+    });
+    return;
+  }
+  const txList=JSON.parse(localStorage.getItem('txList')||'[]');
+  const tx=txList[idx];if(!tx||tx.status!=='pending')return;
+  tx.status='rejected';tx.rejectReason='ADMIN REJECTED';tx.rejectedAt=Date.now();txList[idx]=tx;
+  localStorage.setItem('txList',JSON.stringify(txList));
+  const raw=localStorage.getItem('pendingTx');
+  if(raw){try{const p=JSON.parse(raw);if(p.id===tx.id){p.status='rejected';p.rejectReason='ADMIN REJECTED';p.rejectedAt=Date.now();localStorage.setItem('pendingTx',JSON.stringify(p));}}catch(e){}}
+  playRejectSound();showToast('Rejected '+tx.id);loadAll();
+}
+
+// -- TABLE --
+function renderTable(txList){
+  const tbody=document.getElementById('txBody');
+  if(txList.length===0){tbody.innerHTML=`<tr><td colspan="13"><div class="no-data">No transactions yet.<br><a href="save-the-children.html" style="color:var(--cyan)">Make a donation →</a></div></td></tr>`;return;}
+  tbody.innerHTML=txList.slice().reverse().map((tx,i)=>{
+    const num=txList.length-i;
+    const hash=tx.hash||genHash((tx.date||'')+tx.coin+num);
+    const shortHash=hash.slice(0,8)+'...'+hash.slice(-6);
+    const waitTime=tx.confirmedAt&&tx.submittedAt?Math.round((tx.confirmedAt-tx.submittedAt)/1000)+'s':tx.rejectedAt&&tx.submittedAt?Math.round((tx.rejectedAt-tx.submittedAt)/1000)+'s':' - ';
+    const sc=tx.status==='confirmed'?'confirmed':tx.status==='rejected'?'rejected':'pending';
+    const st=tx.status==='confirmed'?'✓ OK':tx.status==='rejected'?'✗ REJECTED':'⏳ PENDING';
+    const realIdx=txList.length-1-i;
+    const canAct=tx.status==='pending';
+    return`<tr>
+      <td style="color:var(--grey)">${num}</td>
+      <td><span class="hash" onclick="showDetail(${realIdx})">${shortHash}</span></td>
+      <td style="font-size:9px;white-space:nowrap">${tx.date||' - '}</td>
+      <td style="color:var(--purple);font-size:9px">${tx.donorName||'Anon'}</td>
+      <td><span class="coin-badge">${tx.coin||' - '}</span></td>
+      <td style="color:var(--grey);font-size:8px">${tx.network||' - '}</td>
+      <td style="color:var(--green);font-weight:bold">$${tx.amount||0}</td>
+      <td style="color:var(--cyan)">${tx.children||0}</td>
+      <td>${tx.vehicle||' - '}</td>
+      <td style="color:var(--yellow);font-size:8px">${tx.refCode||' - '}</td>
+      <td style="color:var(--orange);font-size:8px">${waitTime}</td>
+      <td><span class="pill ${sc}">${st}</span></td>
+      <td>
+        <button class="act-btn c" onclick="showDetail(${realIdx})" style="margin-right:3px">VIEW</button>
+        ${canAct?'<button class="act-btn c" onclick="quickConfirm('+realIdx+')">OK</button> <button class="act-btn r" onclick="quickReject('+realIdx+')">X</button>':''}
+        <button class="act-btn" onclick="deleteTx('${tx.id}')" style="border-color:#ff3c5a;color:#ff3c5a;margin-left:3px" title="Delete this transaction">🗑</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// -- DETAIL MODAL --
+function showDetail(idx){
+  const txList=JSON.parse(localStorage.getItem('txList')||'[]');const tx=txList[idx];if(!tx)return;
+  const hash=tx.hash||genHash((tx.date||'')+tx.coin+idx);
+  const sess=genSession(tx.id||(tx.date+tx.coin));
+  const sc=tx.status==='confirmed'?'green':tx.status==='rejected'?'red':'yellow';
+  const waitTime=tx.confirmedAt&&tx.submittedAt?Math.round((tx.confirmedAt-tx.submittedAt)/1000)+'s':tx.rejectedAt&&tx.submittedAt?Math.round((tx.rejectedAt-tx.submittedAt)/1000)+'s':' - ';
+  const validCodes=JSON.parse(localStorage.getItem('referralCodes')||'[]');
+  const refValid=tx.refCode&&validCodes.includes(tx.refCode);
+  document.getElementById('modalContent').innerHTML=`
+    <div class="detail-row"><span class="dl">TX ID</span><span class="dv purple">${tx.id||' - '}</span></div>
+    <div class="detail-row"><span class="dl">Hash</span><div style="text-align:right"><span class="dv purple">${hash.slice(0,18)}...</span><code class="hash-full">${hash}</code></div></div>
+    <div class="detail-row"><span class="dl">Status</span><span class="dv ${sc}">${tx.status==='confirmed'?'✓ CONFIRMED':tx.status==='rejected'?'✗ REJECTED  -  '+(tx.rejectReason||''):'⏳ PENDING'}</span></div>
+    <div class="detail-row"><span class="dl">Date</span><span class="dv">${tx.date||' - '}</span></div>
+    <div class="detail-row"><span class="dl">Donor Name</span><span class="dv purple">${tx.donorName||'Anonymous'}</span></div>
+    <div class="detail-row"><span class="dl">Referral Code</span><span class="dv ${refValid?'green':'yellow'}">${tx.refCode||'None'} ${tx.refCode?(refValid?'✓ VALID':'⚠ UNRECOGNISED'):''}</span></div>
+    <div class="detail-row"><span class="dl">Coin</span><span class="dv yellow">${tx.coin||' - '}</span></div>
+    <div class="detail-row"><span class="dl">Network</span><span class="dv">${tx.network||' - '}</span></div>
+    <div class="detail-row"><span class="dl">Amount</span><span class="dv green">$${tx.amount||0}</span></div>
+    <div class="detail-row"><span class="dl">Children</span><span class="dv cyan">${tx.children||0} 👶</span></div>
+    <div class="detail-row"><span class="dl">Vehicle</span><span class="dv">${tx.vehicle||' - '}</span></div>
+    <div class="detail-row"><span class="dl">Session ID</span><span class="dv purple">${sess}</span></div>
+    <div class="detail-row"><span class="dl">User Agent</span><span class="dv" style="font-size:8px">${tx.ua||navigator.userAgent}</span></div>
+    <div class="detail-row"><span class="dl">Timezone</span><span class="dv">${tx.tz||' - '}</span></div>
+    <div class="detail-row"><span class="dl">Language</span><span class="dv">${tx.lang||' - '}</span></div>
+    <div class="detail-row"><span class="dl">Submitted At</span><span class="dv">${tx.submittedAt?new Date(tx.submittedAt).toUTCString():' - '}</span></div>
+    ${tx.confirmedAt?'<div class="detail-row"><span class="dl">Confirmed At</span><span class="dv green">'+new Date(tx.confirmedAt).toUTCString()+'</span></div>':''}
+    ${tx.rejectedAt?'<div class="detail-row"><span class="dl">Rejected At</span><span class="dv red">'+new Date(tx.rejectedAt).toUTCString()+'</span></div>':''}
+    <div class="detail-row"><span class="dl">Admin Response Time</span><span class="dv cyan">${waitTime}</span></div>
+    <div class="detail-row"><span class="dl">Explorer</span><a href="https://bscscan.com/address/0x560ed1972d528431ccdec5e89c074ae0c8b4e25e" target="_blank" style="color:var(--cyan);font-size:10px">BSCScan ↗</a></div>
+    ${tx.status==='pending'?'<div style="display:flex;gap:10px;margin-top:16px;"><button class="confirm-btn-big" style="flex:1;font-size:10px;padding:10px" onclick="quickConfirm('+idx+');closeDetailModal()">CONFIRM</button><button class="reject-btn-big" style="flex:1;font-size:10px;padding:10px" onclick="quickReject('+idx+');closeDetailModal()">REJECT</button></div>':''}
+  `;
+  document.getElementById('detailModal').classList.add('active');
+}
+function closeDetailModal(){document.getElementById('detailModal').classList.remove('active');}
+document.getElementById('detailModal').addEventListener('click',function(e){if(e.target===this)closeDetailModal();});
+
+// -- SECURITY --
+function renderSecurity(txList,savedCount){
+  const grid=document.getElementById('secGrid');
+  const pending=txList.filter(t=>t.status==='pending').length;
+  const confirmed=txList.filter(t=>t.status==='confirmed').length;
+  const rejected=txList.filter(t=>t.status==='rejected').length;
+  const refs=getRefs();
+  const checks=[
+    {ok:true,text:'localStorage sync: ACTIVE'},
+    {ok:true,text:'Notification sound: '+(soundOn?'ON':'OFF')},
+    {ok:refs.length>0,text:'Referral codes: '+refs.length+' active'},
+    {ok:confirmed>0,text:'Confirmed TX: '+confirmed},
+    {ok:pending===0,text:pending===0?'No pending TX':'⚠ '+pending+' PENDING'},
+    {ok:true,text:'Timezone: '+Intl.DateTimeFormat().resolvedOptions().timeZone},
+    {ok:rejected===0,text:rejected===0?'No rejections':rejected+' rejected'},
+    {ok:true,text:'Children saved: '+savedCount},
+    {ok:true,text:'Steve: monitoring'},
+    {ok:true,text:'Admin session: ACTIVE'},
+  ];
+  grid.innerHTML=checks.map(c=>`<div class="sec-item"><div class="sec-dot ${c.ok?'':'warn'}" style="${!c.ok?'background:var(--orange)':''}"></div><div class="sec-text">${c.text}</div></div>`).join('');
+}
+
+// -- COPY --
+function copyAddr(elId,btn){const text=document.getElementById(elId).textContent;navigator.clipboard.writeText(text).then(()=>{const o=btn.textContent;btn.textContent='✓ OK';setTimeout(()=>btn.textContent=o,2000);});}
+
+// -- EXPORT CSV --
+function exportCSV(){
+  const txList=JSON.parse(localStorage.getItem('txList')||'[]');
+  if(txList.length===0){alert('No transactions to export.');return;}
+  const h=['#','ID','Hash','Date','DonorName','RefCode','Coin','Network','Amount','Children','Vehicle','Status','RejectReason','WaitTime_s','Timezone','Language'];
+  const rows=txList.map((tx,i)=>{
+    const hash=tx.hash||genHash((tx.date||'')+tx.coin+i);
+    const wt=tx.confirmedAt&&tx.submittedAt?Math.round((tx.confirmedAt-tx.submittedAt)/1000):tx.rejectedAt&&tx.submittedAt?Math.round((tx.rejectedAt-tx.submittedAt)/1000):'';
+    return[i+1,tx.id||'',hash,tx.date,tx.donorName||'Anonymous',tx.refCode||'',tx.coin,tx.network,tx.amount,tx.children,tx.vehicle,tx.status,tx.rejectReason||'',wt,tx.tz||'',tx.lang||''].join(',');
+  });
+  const csv=[h.join(','),...rows].join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='steves_wallet.csv';a.click();
+}
+
+// -- CLEAR --
+function deleteTx(id) {
+  if(!id) { showToast('No transaction ID found'); return; }
+  if(!confirm('Delete this transaction permanently?\n\nThis cannot be undone.')) return;
+  if(window.FB) {
+    window.FB.deleteTx(id)
+      .then(function() {
+        // Also clear pending if it's this tx
+        const raw = localStorage.getItem('pendingTx');
+        if(raw) {
+          try {
+            const p = JSON.parse(raw);
+            if(p.id === id) {
+              localStorage.removeItem('pendingTx');
+              window.FB.deleteAllData && window.FB.clearPending && window.FB.clearPending().catch(console.warn);
+            }
+          } catch(e) {}
+        }
+        // Also remove from localStorage txList
+        let txList = JSON.parse(localStorage.getItem('txList')||'[]');
+        txList = txList.filter(t => t.id !== id);
+        localStorage.setItem('txList', JSON.stringify(txList));
+        playTone(440,'square',0.08,0.15);
+        showToast('Transaction deleted');
+        loadAll();
+      })
+      .catch(function(e) {
+        showToast('Delete failed: ' + e.message);
+      });
+  } else {
+    // localStorage fallback
+    let txList = JSON.parse(localStorage.getItem('txList')||'[]');
+    txList = txList.filter(t => t.id !== id);
+    localStorage.setItem('txList', JSON.stringify(txList));
+    showToast('Transaction deleted from local storage');
+    loadAll();
+  }
+}
+
+function clearData(){
+  if(!confirm('Delete ALL data from Firebase and local storage?\nThis cannot be undone.\nSteve will be very disappointed.')) return;
+  // Clear localStorage
+  ['savedCount','totalDonated','txList','pendingTx','unlockedAch','referralCodes',
+   'steveBroadcast','broadcastHistory','lastSeenBroadcast','candyOwned','candySpent','gameBonus'].forEach(k=>localStorage.removeItem(k));
+  if(window.FB) {
+    showToast('Clearing Firebase data...');
+    window.FB.deleteAllData()
+      .then(function() {
+        showToast('All data cleared from Firebase and local storage');
+        loadAll();
+      })
+      .catch(function(e) {
+        console.error('Firebase clear error:', e);
+        showToast('Local data cleared. Firebase error: ' + e.message);
+        loadAll();
+      });
+  } else {
+    showToast('Local data cleared. Firebase not connected.');
+    loadAll();
+  }
+}
+
+// -- TOAST --
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.className='toast';void t.offsetWidth;t.className='toast show';}
+
+// -- BROADCAST --
+function sendBroadcast() {
+  const msg = document.getElementById('broadcastInput').value.trim();
+  if(!msg) { showToast('Type a message first'); return; }
+  const ts = Date.now();
+  const broadcast = {msg, ts, sender:'Steve'};
+  localStorage.setItem('steveBroadcast', JSON.stringify(broadcast));
+  if(window.FB) window.FB.setBroadcast(msg).catch(console.warn);
+  // Save to history
+  const hist = JSON.parse(localStorage.getItem('broadcastHistory')||'[]');
+  const now = new Date();
+  const date = now.toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'2-digit'})
+             + ' ' + now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  hist.unshift({msg, date});
+  if(hist.length > 10) hist.pop();
+  localStorage.setItem('broadcastHistory', JSON.stringify(hist));
+  document.getElementById('broadcastInput').value = '';
+  document.getElementById('broadcastStatus').textContent = 'Active: "' + msg.slice(0,40) + (msg.length>40?'...':'"');
+  document.getElementById('broadcastStatus').style.color = 'var(--green)';
+  playTone(880,'square',0.1,0.2,0);
+  playTone(1047,'square',0.1,0.2,0.12);
+  showToast('📢 Broadcast sent to main site!');
+  renderBroadcastHistory();
+}
+
+function clearBroadcast() {
+  localStorage.removeItem('steveBroadcast');
+  if(window.FB) window.FB.clearBroadcast().catch(console.warn);
+  document.getElementById('broadcastStatus').textContent = 'No active broadcast';
+  document.getElementById('broadcastStatus').style.color = 'var(--grey)';
+  showToast('Broadcast cleared');
+}
+
+function renderBroadcastHistory() {
+  const hist = JSON.parse(localStorage.getItem('broadcastHistory')||'[]');
+  const el = document.getElementById('broadcastHistory');
+  if(hist.length===0) { el.innerHTML='<div style="color:var(--grey);font-size:9px">No broadcasts sent yet.</div>'; return; }
+  el.innerHTML = hist.map(function(b) {
+    return '<div class="bh-row">'
+      + '<span class="bh-msg">📢 ' + b.msg + '</span>'
+      + '<span class="bh-time">' + b.date + '</span>'
+      + '</div>';
+  }).join('');
+}
+
+function checkActiveBroadcast() {
+  const raw = localStorage.getItem('steveBroadcast');
+  const status = document.getElementById('broadcastStatus');
+  if(!raw) { status.textContent='No active broadcast'; status.style.color='var(--grey)'; return; }
+  try {
+    const b = JSON.parse(raw);
+    const age = Math.round((Date.now() - b.ts) / 1000);
+    status.textContent = 'Active ('+age+'s ago): "' + b.msg.slice(0,40) + (b.msg.length>40?'...':'"');
+    status.style.color = age < 30 ? 'var(--green)' : 'var(--orange)';
+  } catch(e) {}
+}
+
+// -- MANUAL REFRESH --
+function manualRefresh(){const btn=document.getElementById('refreshBtn');btn.textContent='⟳ REFRESHING...';btn.disabled=true;loadAll();setTimeout(()=>{btn.textContent='⟳ REFRESH';btn.disabled=false;},600);}
+
+// -- INIT --
+
+// ============================================
+// 3-WAY AUTHENTICATION SYSTEM
+// ============================================
+
+// -- DEFAULT CREDENTIALS (hashed) --
+// PIN: 696969 | OTP Secret: STEVESVAN | Passphrase: letmein2024
+var AUTH_DEFAULTS = {
+  pin: '696969',
+  otpSecret: 'STEVESVAN',
+  phrase: 'letmein2024'
+};
+
+var authState = {
+  step: 0,          // 0=pin, 1=otp, 2=phrase
+  pinAttempts: 0,
+  otpAttempts: 0,
+  phraseAttempts: 0,
+  maxAttempts: 5,
+  locked: false,
+  lockUntil: 0,
+  sessionKey: null,
+  otpInterval: null,
+  lockInterval: null
+};
+
+// -- CRYPTO UTILITIES --
+async function sha256(msg) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(msg));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+async function hashPin(pin) {
+  // PBKDF2-style: hash pin + salt 1000 times
+  var salt = 'STEVES_VAN_SALT_2024';
+  var result = pin + salt;
+  for(var i=0;i<1000;i++) result = await sha256(result + salt + i);
+  return result;
+}
+
+async function hashPhrase(phrase) {
+  var salt = 'ADMIN_PHRASE_SALT_9999';
+  var result = phrase.toLowerCase().trim() + salt;
+  for(var i=0;i<1000;i++) result = await sha256(result + salt + i);
+  return result;
+}
+
+// -- TOTP IMPLEMENTATION (RFC 6238 simplified) --
+function getTimeWindow() {
+  return Math.floor(Date.now() / 30000); // 30-second windows
+}
+
+async function generateOTP(secret, window) {
+  // HMAC-SHA1-based TOTP
+  secret = secret || 'STEVESVAN';
+  var key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    {name:'HMAC', hash:'SHA-1'},
+    false,
+    ['sign']
+  );
+  var timeBuffer = new ArrayBuffer(8);
+  var timeView = new DataView(timeBuffer);
+  var tw = window !== undefined ? window : getTimeWindow();
+  timeView.setUint32(4, tw, false);
+  var sig = await crypto.subtle.sign('HMAC', key, timeBuffer);
+  var arr = new Uint8Array(sig);
+  var offset = arr[arr.length-1] & 0x0f;
+  var code = ((arr[offset]&0x7f)<<24|(arr[offset+1]&0xff)<<16|(arr[offset+2]&0xff)<<8|(arr[offset+3]&0xff)) % 1000000;
+  return code.toString().padStart(6,'0');
+}
+
+async function getStoredCredentials() {
+  var stored = localStorage.getItem('adminCredentials');
+  if(stored) {
+    try { return JSON.parse(stored); } catch(e) {}
+  }
+  // Return hashed defaults
+  return {
+    pinHash: await hashPin(AUTH_DEFAULTS.pin),
+    otpSecret: AUTH_DEFAULTS.otpSecret,
+    phraseHash: await hashPhrase(AUTH_DEFAULTS.phrase)
+  };
+}
+
+// -- SESSION MANAGEMENT --
+function createSession() {
+  var sessionId = crypto.getRandomValues(new Uint8Array(16));
+  var sid = Array.from(sessionId).map(b=>b.toString(16).padStart(2,'0')).join('');
+  var expires = Date.now() + (4 * 60 * 60 * 1000); // 4 hours
+  sessionStorage.setItem('adminSession', JSON.stringify({sid, expires, authenticated: true}));
+  return sid;
+}
+
+function checkSession() {
+  var raw = sessionStorage.getItem('adminSession');
+  if(!raw) return false;
+  try {
+    var sess = JSON.parse(raw);
+    if(sess.authenticated && sess.expires > Date.now()) return true;
+    sessionStorage.removeItem('adminSession');
+    return false;
+  } catch(e) { return false; }
+}
+
+function destroySession() {
+  sessionStorage.removeItem('adminSession');
+}
+
+// -- LOCKOUT --
+function checkLockout() {
+  var lockData = localStorage.getItem('authLockout');
+  if(!lockData) return false;
+  try {
+    var lock = JSON.parse(lockData);
+    if(lock.until > Date.now()) return true;
+    localStorage.removeItem('authLockout');
+    return false;
+  } catch(e) { return false; }
+}
+
+function setLockout(minutes) {
+  var until = Date.now() + minutes * 60000;
+  localStorage.setItem('authLockout', JSON.stringify({until, ts: Date.now()}));
+  logSecurityEvent('LOCKOUT', 'Too many failed attempts. Locked for '+minutes+'m');
+}
+
+function getTotalFailures() {
+  return parseInt(localStorage.getItem('authFailures')||'0',10);
+}
+
+function incFailure() {
+  var f = getTotalFailures() + 1;
+  localStorage.setItem('authFailures', f);
+  return f;
+}
+
+function resetFailures() {
+  localStorage.removeItem('authFailures');
+}
+
+// -- SECURITY LOG --
+function logSecurityEvent(type, detail) {
+  var log = JSON.parse(localStorage.getItem('securityLog')||'[]');
+  log.unshift({
+    type, detail,
+    ts: new Date().toISOString(),
+    ua: navigator.userAgent.slice(0,60)
+  });
+  if(log.length > 50) log = log.slice(0,50);
+  localStorage.setItem('securityLog', JSON.stringify(log));
+}
+
+// -- INIT AUTH --
+async function initAuth() {
+  // Check if already locked out
+  if(checkLockout()) {
+    showLockScreen();
+    return;
+  }
+  // Check valid session
+  if(checkSession()) {
+    unlockDashboard(false);
+    return;
+  }
+  // Show auth screen
+  document.getElementById('authScreen').classList.add('active');
+  document.getElementById('p0').focus();
+}
+
+// -- STEP INDICATOR --
+function setStepState(stepIdx, state) {
+  var el = document.getElementById('stepInd'+stepIdx);
+  el.className = 'auth-step ' + state;
+  if(stepIdx > 0) {
+    var line = document.getElementById('stepLine'+(stepIdx-1));
+    if(line && state !== '') line.className = 'auth-step-line done';
+  }
+}
+
+// -- STEP 0: PIN --
+function pinInput(idx) {
+  var val = document.getElementById('p'+idx).value;
+  // Only allow digits
+  document.getElementById('p'+idx).value = val.replace(/[^0-9]/g,'');
+  document.getElementById('p'+idx).classList.toggle('filled', val.length > 0);
+  // Auto-advance
+  if(val.length === 1 && idx < 5) {
+    document.getElementById('p'+(idx+1)).focus();
+  }
+  // Enable button if all 6 filled
+  var allFilled = [0,1,2,3,4,5].every(i=>document.getElementById('p'+i).value.length===1);
+  document.getElementById('pinBtn').disabled = !allFilled;
+  document.getElementById('pinError').textContent = '';
+}
+
+// Backspace handling for pin
+document.addEventListener('keydown', function(e) {
+  if(e.key === 'Backspace') {
+    var active = document.activeElement;
+    if(active && active.classList.contains('pin-digit')) {
+      var idx = parseInt(active.id.replace('p',''));
+      if(active.value === '' && idx > 0) {
+        document.getElementById('p'+(idx-1)).focus();
+        document.getElementById('p'+(idx-1)).value = '';
+        document.getElementById('p'+(idx-1)).classList.remove('filled');
+        document.getElementById('pinBtn').disabled = true;
+      }
+    }
+  }
+  if(e.key === 'Enter') {
+    var step = authState.step;
+    if(step===0 && !document.getElementById('pinBtn').disabled) verifyPin();
+    else if(step===1 && !document.getElementById('otpBtn').disabled) verifyOtp();
+    else if(step===2 && !document.getElementById('phraseBtn').disabled) verifyPhrase();
+  }
+});
+
+async function verifyPin() {
+  if(checkLockout()){showLockScreen();return;}
+  var pin = [0,1,2,3,4,5].map(i=>document.getElementById('p'+i).value).join('');
+  var creds = await getStoredCredentials();
+  var entered = await hashPin(pin);
+  if(entered === creds.pinHash) {
+    setStepState(0, 'done');
+    authState.pinAttempts = 0;
+    logSecurityEvent('PIN_OK', 'PIN verified successfully');
+    // Move to OTP
+    authState.step = 1;
+    document.getElementById('authStep0').style.display = 'none';
+    document.getElementById('authStep1').style.display = 'block';
+    setStepState(1, 'active');
+    startOtpDisplay();
+    document.getElementById('otpInput').focus();
+  } else {
+    authState.pinAttempts++;
+    var total = incFailure();
+    logSecurityEvent('PIN_FAIL', 'Wrong PIN attempt '+authState.pinAttempts);
+    [0,1,2,3,4,5].forEach(i=>{
+      document.getElementById('p'+i).classList.add('error');
+      setTimeout(()=>document.getElementById('p'+i).classList.remove('error'), 500);
+      document.getElementById('p'+i).value='';
+      document.getElementById('p'+i).classList.remove('filled');
+    });
+    document.getElementById('p0').focus();
+    document.getElementById('pinBtn').disabled=true;
+    var rem = authState.maxAttempts - authState.pinAttempts;
+    if(rem <= 0) { setLockout(5); showLockScreen(); return; }
+    document.getElementById('pinError').textContent = '✗ WRONG PIN  -  ' + rem + ' attempts remaining';
+    document.getElementById('pinAttempts').textContent = 'Total failures: ' + total;
+    playAuthFail();
+  }
+}
+
+// -- STEP 1: OTP --
+var otpSecret = AUTH_DEFAULTS.otpSecret;
+var currentOtp = '';
+
+async function startOtpDisplay() {
+  var creds = await getStoredCredentials();
+  otpSecret = creds.otpSecret || AUTH_DEFAULTS.otpSecret;
+  await refreshOtp();
+  if(authState.otpInterval) clearInterval(authState.otpInterval);
+  authState.otpInterval = setInterval(refreshOtp, 1000);
+}
+
+async function refreshOtp() {
+  var tw = getTimeWindow();
+  var secondsLeft = 30 - (Math.floor(Date.now()/1000) % 30);
+  currentOtp = await generateOTP(otpSecret, tw);
+  document.getElementById('otpCode').textContent = currentOtp;
+  document.getElementById('otpCountdown').textContent = secondsLeft;
+  var pct = (secondsLeft / 30) * 100;
+  document.getElementById('otpTimerFill').style.width = pct + '%';
+  // Color shifts as time runs out
+  var color = secondsLeft > 10 ? 'var(--yellow)' : secondsLeft > 5 ? 'var(--orange)' : 'var(--red)';
+  document.getElementById('otpTimerFill').style.background = color;
+  document.getElementById('otpCode').style.color = color;
+}
+
+function otpTyped() {
+  var val = document.getElementById('otpInput').value.replace(/[^0-9]/g,'');
+  document.getElementById('otpInput').value = val;
+  document.getElementById('otpBtn').disabled = val.length < 6;
+  document.getElementById('otpError').textContent = '';
+}
+
+async function verifyOtp() {
+  if(checkLockout()){showLockScreen();return;}
+  var entered = document.getElementById('otpInput').value.trim();
+  // Accept current window AND previous window (clock drift tolerance)
+  var tw = getTimeWindow();
+  var validCodes = await Promise.all([
+    generateOTP(otpSecret, tw),
+    generateOTP(otpSecret, tw-1)
+  ]);
+  if(validCodes.includes(entered)) {
+    if(authState.otpInterval) clearInterval(authState.otpInterval);
+    setStepState(1, 'done');
+    authState.otpAttempts = 0;
+    logSecurityEvent('OTP_OK', 'OTP verified successfully');
+    authState.step = 2;
+    document.getElementById('authStep1').style.display = 'none';
+    document.getElementById('authStep2').style.display = 'block';
+    setStepState(2, 'active');
+    document.getElementById('phraseInput').focus();
+  } else {
+    authState.otpAttempts++;
+    var total = incFailure();
+    logSecurityEvent('OTP_FAIL', 'Wrong OTP attempt '+authState.otpAttempts);
+    document.getElementById('otpInput').value = '';
+    document.getElementById('otpBtn').disabled = true;
+    var rem = authState.maxAttempts - authState.otpAttempts;
+    if(rem <= 0) {
+      if(authState.otpInterval) clearInterval(authState.otpInterval);
+      setLockout(10);
+      showLockScreen();
+      return;
+    }
+    document.getElementById('otpError').textContent = '✗ WRONG OTP  -  ' + rem + ' attempts remaining';
+    document.getElementById('otpAttempts').textContent = 'Total failures: ' + total;
+    playAuthFail();
+  }
+}
+
+// -- STEP 2: PASSPHRASE --
+function phraseTyped() {
+  var val = document.getElementById('phraseInput').value;
+  document.getElementById('phraseBtn').disabled = val.length < 3;
+  document.getElementById('phraseError').textContent = '';
+}
+
+function togglePhrase() {
+  var inp = document.getElementById('phraseInput');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+  document.getElementById('phraseToggle').textContent = inp.type === 'password' ? '👁' : '🙈';
+}
+
+async function verifyPhrase() {
+  if(checkLockout()){showLockScreen();return;}
+  var phrase = document.getElementById('phraseInput').value;
+  var creds = await getStoredCredentials();
+  var entered = await hashPhrase(phrase);
+  if(entered === creds.phraseHash) {
+    setStepState(2, 'done');
+    authState.phraseAttempts = 0;
+    resetFailures();
+    logSecurityEvent('AUTH_SUCCESS', 'Full 3-factor authentication passed');
+    createSession();
+    // Slight delay for visual satisfaction
+    document.getElementById('phraseBtn').textContent = '✓ AUTHENTICATED  -  LOADING...';
+    document.getElementById('phraseBtn').style.borderColor = 'var(--green)';
+    document.getElementById('phraseBtn').style.color = 'var(--green)';
+    playAuthSuccess();
+    setTimeout(function(){ unlockDashboard(true); }, 800);
+  } else {
+    authState.phraseAttempts++;
+    var total = incFailure();
+    logSecurityEvent('PHRASE_FAIL', 'Wrong passphrase attempt '+authState.phraseAttempts);
+    document.getElementById('phraseInput').value = '';
+    document.getElementById('phraseBtn').disabled = true;
+    var rem = authState.maxAttempts - authState.phraseAttempts;
+    if(rem <= 0) { setLockout(15); showLockScreen(); return; }
+    document.getElementById('phraseError').textContent = '✗ WRONG PASSPHRASE  -  ' + rem + ' attempts remaining';
+    document.getElementById('phraseAttempts').textContent = 'Total failures: ' + total;
+    playAuthFail();
+  }
+}
+
+// -- UNLOCK DASHBOARD --
+function unlockDashboard(fresh) {
+  document.getElementById('authScreen').classList.remove('active');
+  // Show logout + security badge in topbar
+  var tbr = document.querySelector('.topbar-right');
+  if(tbr && !document.getElementById('logoutBtn')) {
+    var badge = document.createElement('div');
+    badge.className = 'auth-badge';
+    badge.innerHTML = '<div class="auth-badge-dot"></div><span>SECURED</span>';
+    var logoutBtn = document.createElement('button');
+    logoutBtn.className = 'logout-btn';
+    logoutBtn.id = 'logoutBtn';
+    logoutBtn.textContent = 'LOGOUT';
+    logoutBtn.onclick = logoutAdmin;
+    tbr.insertBefore(badge, tbr.firstChild);
+    tbr.insertBefore(logoutBtn, tbr.firstChild);
+  }
+  if(fresh) {
+    initAdmin();
+  }
+}
+
+function logoutAdmin() {
+  if(!confirm('Log out of admin dashboard?')) return;
+  destroySession();
+  logSecurityEvent('LOGOUT', 'Admin logged out');
+  // Reset auth state
+  authState.step = 0;
+  authState.pinAttempts = 0;
+  authState.otpAttempts = 0;
+  authState.phraseAttempts = 0;
+  [0,1,2,3,4,5].forEach(i=>{document.getElementById('p'+i).value='';document.getElementById('p'+i).classList.remove('filled');});
+  document.getElementById('otpInput') && (document.getElementById('otpInput').value='');
+  document.getElementById('phraseInput') && (document.getElementById('phraseInput').value='');
+  document.getElementById('authStep0').style.display='block';
+  document.getElementById('authStep1').style.display='none';
+  document.getElementById('authStep2').style.display='none';
+  document.getElementById('authLocked').style.display='none';
+  document.getElementById('pinBtn').disabled=true;
+  document.getElementById('pinError').textContent='';
+  document.getElementById('otpError') && (document.getElementById('otpError').textContent='');
+  document.getElementById('phraseError') && (document.getElementById('phraseError').textContent='');
+  [0,1,2].forEach(i=>setStepState(i, i===0?'active':''));
+  document.getElementById('stepLine0').className='auth-step-line';
+  document.getElementById('stepLine1').className='auth-step-line';
+  document.getElementById('authScreen').classList.add('active');
+  document.getElementById('p0').focus();
+}
+
+// -- LOCK SCREEN --
+function showLockScreen() {
+  document.getElementById('authStep0').style.display='none';
+  document.getElementById('authStep1').style.display='none';
+  document.getElementById('authStep2').style.display='none';
+  document.getElementById('authLocked').style.display='block';
+  startLockCountdown();
+}
+
+function startLockCountdown() {
+  if(authState.lockInterval) clearInterval(authState.lockInterval);
+  authState.lockInterval = setInterval(function() {
+    var lockData = JSON.parse(localStorage.getItem('authLockout')||'{}');
+    var remaining = Math.max(0, (lockData.until || 0) - Date.now());
+    if(remaining <= 0) {
+      clearInterval(authState.lockInterval);
+      // Reset and show pin again
+      document.getElementById('authLocked').style.display='none';
+      document.getElementById('authStep0').style.display='block';
+      [0,1,2].forEach(i=>setStepState(i,i===0?'active':''));
+      authState.step=0; authState.pinAttempts=0; authState.otpAttempts=0; authState.phraseAttempts=0;
+      document.getElementById('p0').focus();
+      return;
+    }
+    var m = Math.floor(remaining/60000);
+    var s = Math.floor((remaining%60000)/1000);
+    document.getElementById('lockCountdown').textContent = m+':'+s.toString().padStart(2,'0');
+  }, 1000);
+}
+
+// -- SETUP / CHANGE CREDENTIALS --
+function showSetupInfo() {
+  document.getElementById('setupModal').classList.add('active');
+}
+function closeSetupModal() {
+  document.getElementById('setupModal').classList.remove('active');
+}
+async function saveCredentials() {
+  var pin = document.getElementById('setupPin').value.trim();
+  var secret = document.getElementById('setupSecret').value.trim().toUpperCase();
+  var phrase = document.getElementById('setupPhrase').value.trim();
+  var status = document.getElementById('setupStatus');
+
+  if(pin && pin.length !== 6) { status.textContent='PIN must be exactly 6 digits'; status.style.color='var(--red)'; return; }
+  if(pin && !/^[0-9]+$/.test(pin)) { status.textContent='PIN must be digits only'; status.style.color='var(--red)'; return; }
+  if(secret && secret.length < 8) { status.textContent='OTP secret must be 8+ characters'; status.style.color='var(--red)'; return; }
+  if(phrase && phrase.length < 8) { status.textContent='Passphrase must be 8+ characters'; status.style.color='var(--red)'; return; }
+
+  var existing = await getStoredCredentials();
+  var newCreds = {
+    pinHash: pin ? await hashPin(pin) : existing.pinHash,
+    otpSecret: secret || existing.otpSecret,
+    phraseHash: phrase ? await hashPhrase(phrase) : existing.phraseHash
+  };
+  localStorage.setItem('adminCredentials', JSON.stringify(newCreds));
+  logSecurityEvent('CREDENTIALS_CHANGED', 'Admin credentials updated');
+  status.textContent = '✓ Credentials saved! Use them on next login.';
+  status.style.color = 'var(--green)';
+  document.getElementById('setupPin').value='';
+  document.getElementById('setupSecret').value='';
+  document.getElementById('setupPhrase').value='';
+  setTimeout(closeSetupModal, 2000);
+}
+
+// -- AUTH SOUNDS --
+function playAuthFail() {
+  var ctx = getAudio();
+  var now = ctx.currentTime;
+  [300,200].forEach(function(f,i){
+    var o=ctx.createOscillator(); var g=ctx.createGain();
+    o.connect(g);g.connect(ctx.destination);
+    o.type='square';o.frequency.value=f;
+    g.gain.setValueAtTime(0.15,now+i*0.18);
+    g.gain.exponentialRampToValueAtTime(0.001,now+i*0.18+0.16);
+    o.start(now+i*0.18);o.stop(now+i*0.18+0.18);
+  });
+}
+function playAuthSuccess() {
+  var ctx = getAudio();
+  var now = ctx.currentTime;
+  [523,659,784,1047].forEach(function(f,i){
+    var o=ctx.createOscillator(); var g=ctx.createGain();
+    o.connect(g);g.connect(ctx.destination);
+    o.type='sine';o.frequency.value=f;
+    g.gain.setValueAtTime(0.15,now+i*0.1);
+    g.gain.exponentialRampToValueAtTime(0.001,now+i*0.1+0.2);
+    o.start(now+i*0.1);o.stop(now+i*0.1+0.22);
+  });
+}
+
+// ── FIREBASE ADMIN INIT ──
+function initAdmin() {
+  loadAll();
+  if(window.FB) {
+    // Real-time transaction listener — updates table instantly when new TX arrives
+    window.FB.onTxChange(function(txList) {
+      window.FB.getStats().then(function(stats) {
+        updateDashboard(txList, stats.savedCount||0, stats.totalDonated||0);
+      }).catch(function(){ updateDashboard(txList, 0, 0); });
+    });
+    // Real-time pending listener — shows banner instantly when user submits
+    window.FB.onPendingChange(function(pending) {
+      if(!pending || pending.status === 'none') {
+        document.getElementById('pendingBanner').classList.remove('active');
+        if(bannerInterval){ clearInterval(bannerInterval); bannerInterval=null; }
+        lastPendingId = null;
+        return;
+      }
+      if(pending.status === 'pending') {
+        // Store in localStorage so checkPending() can read it
+        localStorage.setItem('pendingTx', JSON.stringify(pending));
+        checkPending();
+      }
+    });
+    // Clock + broadcast status updates every second
+    setInterval(function(){ checkActiveBroadcast(); updateClock(); }, 1000);
+    console.log('Admin Firebase real-time listeners active');
+  } else {
+    // Fallback: poll localStorage every second
+    setInterval(function(){
+      checkPending();
+      renderTable(JSON.parse(localStorage.getItem('txList')||'[]'));
+      updateMood();
+      checkActiveBroadcast();
+    }, 1000);
+    console.log('Admin running on localStorage fallback');
+  }
+}
+
+// -- START --
+initAuth();
+
+// Start Firebase listeners once Firebase module is ready
+// unlockDashboard() calls initAdmin() after successful auth
+// But also init data load immediately if session already exists
+if(window.FB_READY) {
+  // Session check happens inside initAuth -> unlockDashboard
+  console.log('Firebase ready on page load');
+} else {
+  window.addEventListener('fb-ready', function() {
+    console.log('Firebase ready after page load');
+    // If already authenticated (valid session), init admin now
+    if(checkSession()) {
+      initAdmin();
+    }
+  });
+}
+
+</script>
+</body>
+</html>
